@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 7 — Aggregations &amp; Annotations | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-dim: #3730a3;
+    --amber: #f59e0b;
+    --amber-bg: #1c1507;
+    --amber-border: #78350f;
+    --red: #f87171;
+    --red-bg: #1c0707;
+    --red-border: #7f1d1d;
+    --blue: #60a5fa;
+    --blue-bg: #070f1c;
+    --blue-border: #1e3a5f;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem; height: 56px;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a {
+    color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500;
+    padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px;
+    transition: background 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+
+  h2 {
+    font-size: 1.35rem; font-weight: 700; color: var(--text);
+    margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+
+  .objectives {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 8px;
+    padding: 1.25rem 1.5rem; margin-bottom: 2rem;
+  }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+
+  .code-wrap {
+    position: relative; margin: 1.25rem 0; border-radius: 8px;
+    overflow: hidden; border: 1px solid var(--border);
+  }
+  .code-wrap pre {
+    margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto;
+    background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.875rem; line-height: 1.65;
+  }
+
+  .copy-btn {
+    position: absolute; top: 0.6rem; right: 0.6rem;
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 0.25rem 0.65rem; font-size: 0.75rem;
+    font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10;
+  }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th { background: var(--surface2); color: var(--accent); font-weight: 600; padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+
+  code:not(pre code) {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
+    background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px;
+  }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+  summary {
+    padding: 1rem 1.25rem; cursor: pointer; font-weight: 600; color: var(--text);
+    font-size: 0.95rem; user-select: none; list-style: none; display: flex; align-items: center; gap: 0.6rem;
+  }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+
+  .solution-label {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem;
+  }
+
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+
+  /* Concept comparison card */
+  .concept-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.25rem 0;
+  }
+  .concept-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+  .concept-card h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+  .concept-card p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* SQL badge */
+  .sql-badge {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.1em 0.5em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: #c084fc;
+    margin-left: 0.25rem;
+  }
+
+  .where-having {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+  .where-having h4 {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .where-having-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+  .where-having-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    background: var(--surface2);
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    color: var(--text);
+  }
+  .arrow { color: var(--accent); font-weight: 700; text-align: center; }
+
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; }
+    main { padding: 1.5rem 1rem 4rem; }
+    .concept-cards { grid-template-columns: 1fr; }
+    .where-having-row { grid-template-columns: 1fr; }
+    .arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 7 of 14</span>
+  <div class="nav-links">
+    <a href="day6.html">← Day 6</a>
+    <a href="day8.html">Day 8 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Aggregations &amp; Annotations</h1>
+  <p class="subtitle">Compute summary statistics, add per-row calculated columns, and build GROUP BY queries — all in the database.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Use <code>aggregate()</code> to compute a single summary result over a QuerySet</li>
+      <li>Use <code>annotate()</code> to add a computed column to each row</li>
+      <li>Build GROUP BY queries with <code>values() + annotate()</code></li>
+      <li>Understand WHERE vs HAVING: filter before vs after annotate</li>
+      <li>Write conditional aggregations without multiple queries</li>
+    </ul>
+  </div>
+
+  <!-- KEY CONCEPT -->
+  <div class="concept-cards">
+    <div class="concept-card">
+      <h4>aggregate()</h4>
+      <p>Returns a <strong>single dict</strong> with computed values over the entire QuerySet. Think: total revenue, max price, average rating for a dashboard stat box.</p>
+    </div>
+    <div class="concept-card">
+      <h4>annotate()</h4>
+      <p>Adds a <strong>computed column to every row</strong>. Think: each author gets a book_count column. Results are still a QuerySet you can filter and order.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. aggregate() — Single Summary Result</h2>
+  <p><code>aggregate()</code> terminates the QuerySet — it returns a plain Python dict immediately, not a lazy QuerySet. All aggregation functions live in <code>django.db.models</code>.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Sum, Avg, Max, Min, StdDev, Variance
+
+# --- Single aggregation ---
+Product.objects.aggregate(total=Count('id'))
+# Returns: {'total': 150}
+
+Product.objects.aggregate(avg_price=Avg('price'))
+# Returns: {'avg_price': Decimal('24.50')}
+
+# --- Multiple aggregations in one query (one SQL statement) ---
+stats = Product.objects.aggregate(
+    total        = Count('id'),
+    avg_price    = Avg('price'),
+    max_price    = Max('price'),
+    min_price    = Min('price'),
+    total_revenue= Sum('price'),
+    price_stddev = StdDev('price'),
+)
+# {
+#   'total': 150, 'avg_price': Decimal('24.50'),
+#   'max_price': Decimal('199.99'), 'min_price': Decimal('1.99'),
+#   'total_revenue': Decimal('3675.00'), 'price_stddev': 22.14
+# }
+
+# --- Filter before aggregating ---
+published_avg = Product.objects.filter(
+    status='published'
+).aggregate(Avg('price'))
+# Only averages published products
+
+# --- Count distinct values ---
+Product.objects.aggregate(
+    unique_categories=Count('category', distinct=True)
+)
+
+# --- Aggregate on related fields ---
+from django.db.models import Sum
+Order.objects.filter(status='completed').aggregate(
+    total_revenue=Sum('total'),
+    order_count=Count('id')
+)</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Aggregate Function Names</div>
+    All aggregate functions return <code>None</code> when the QuerySet is empty (or when all values are NULL). For <code>Sum</code> on an empty QS: <code>None</code>, not <code>0</code>. Always handle this in your code: <code>result['total'] or 0</code>.
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2>2. annotate() — Per-Row Computed Columns</h2>
+  <p><code>annotate()</code> adds a computed column to each row in the QuerySet. The result is still a lazy QuerySet — you can chain <code>.filter()</code>, <code>.order_by()</code>, <code>.values()</code>, etc. on top of it.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Avg, Sum, Max
+
+# --- Count related objects per row ---
+# Each author gets a 'book_count' attribute
+authors = Author.objects.annotate(book_count=Count('books'))
+for author in authors:
+    print(f"{author.name}: {author.book_count} books")
+# SQL: SELECT author.*, COUNT(book.id) AS book_count
+#      FROM author LEFT JOIN book ON book.author_id = author.id
+#      GROUP BY author.id
+
+# --- Multiple annotations at once ---
+categories = Category.objects.annotate(
+    avg_price     = Avg('products__price'),
+    product_count = Count('products'),
+    max_price     = Max('products__price'),
+)
+
+# --- Filter on annotated value ---
+# Authors who have written at least 5 books
+prolific = Author.objects.annotate(
+    book_count=Count('books')
+).filter(book_count__gte=5)
+
+# --- Order by annotation ---
+# Most prolific authors first
+Author.objects.annotate(
+    book_count=Count('books')
+).order_by('-book_count')
+
+# --- Chain annotation with other filters ---
+# Top authors who also have published books (filter before annotating restricts what's counted)
+Author.objects.filter(
+    is_active=True
+).annotate(
+    published_count=Count('books', filter=Q(books__status='published'))
+).filter(
+    published_count__gte=3
+).order_by('-published_count')</code></pre></div>
+
+  <!-- SECTION 3 -->
+  <h2>3. GROUP BY with values() + annotate()</h2>
+  <p>When you call <code>.values()</code> before <code>.annotate()</code>, Django generates a GROUP BY on the specified fields. This is how you build reports and summaries grouped by a dimension.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Sum, Avg
+from django.db.models.functions import TruncMonth, TruncDate, TruncYear
+
+# --- Group by single field ---
+# Products count and total value per status
+Product.objects.values('status').annotate(
+    count       = Count('id'),
+    total_value = Sum('price')
+).order_by('status')
+# SQL: SELECT status, COUNT(id), SUM(price) FROM product GROUP BY status
+# Returns a list of dicts: [{'status': 'published', 'count': 80, 'total_value': ...}, ...]
+
+# --- Group by related field ---
+# Orders per customer country
+Order.objects.values(
+    'customer__country'
+).annotate(
+    order_count = Count('id'),
+    revenue     = Sum('total')
+).order_by('-revenue')
+
+# --- Group by multiple fields ---
+Order.objects.values('status', 'customer__country').annotate(
+    count=Count('id')
+).order_by('status', 'customer__country')
+
+# --- Group by time periods (date truncation) ---
+# Monthly order stats
+Order.objects.annotate(
+    month=TruncMonth('created_at')
+).values('month').annotate(
+    order_count = Count('id'),
+    revenue     = Sum('total')
+).order_by('month')
+
+# Daily signups
+User.objects.annotate(
+    day=TruncDate('date_joined')
+).values('day').annotate(
+    signups=Count('id')
+).order_by('-day')[:30]  # last 30 days
+
+# Yearly summary
+Order.objects.annotate(
+    year=TruncYear('created_at')
+).values('year').annotate(
+    total_orders  = Count('id'),
+    yearly_revenue= Sum('total')
+).order_by('year')</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — values() Before vs After annotate()</div>
+    The order matters. <code>.values().annotate()</code> = GROUP BY (returns dicts). <code>.annotate().values()</code> = annotation first, then shape the output (still one row per object, just limiting which fields are returned). For dashboard queries, you almost always want <code>.values().annotate()</code>.
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. WHERE vs HAVING: filter() Position Matters</h2>
+  <p>This is the most misunderstood aspect of Django aggregations. A <code>filter()</code> call placed before <code>annotate()</code> restricts which rows are included before grouping (SQL <code>WHERE</code>). A <code>filter()</code> placed after <code>annotate()</code> filters on the computed result (SQL <code>HAVING</code>).</p>
+
+  <div class="where-having">
+    <h4>filter() position → SQL clause mapping</h4>
+    <div class="where-having-row">
+      <div class="where-having-code">Author.objects.filter(is_active=True).annotate(...)</div>
+      <div class="arrow">→</div>
+      <div class="where-having-code">WHERE is_active = TRUE  (before GROUP BY)</div>
+    </div>
+    <div class="where-having-row">
+      <div class="where-having-code">Author.objects.annotate(...).filter(book_count__gt=3)</div>
+      <div class="arrow">→</div>
+      <div class="where-having-code">HAVING book_count > 3  (after GROUP BY)</div>
+    </div>
+  </div>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- filter BEFORE annotate = WHERE (restricts rows before counting) ---
+# Count only PUBLISHED books per author (unpublished books don't count)
+Author.objects.annotate(
+    published_count=Count('books', filter=Q(books__status='published'))
+    # The filter= argument is cleaner for conditional counts (see Section 6)
+)
+
+# "Traditional" WHERE approach — filter the QS before annotate:
+Author.objects.filter(
+    books__status='published'  # JOIN to books, keep only published rows
+).annotate(
+    book_count=Count('books')  # count only the filtered-in rows
+).distinct()
+# WARNING: this changes semantics if an author has both published and unpublished books
+# The JOIN filters out the unpublished, so the author row duplicates for each published book.
+# Use the filter= parameter inside Count (Section 6) for cleaner conditional counts.
+
+# --- filter AFTER annotate = HAVING (filters on the computed result) ---
+# Authors who have more than 3 books total
+Author.objects.annotate(
+    book_count=Count('books')
+).filter(book_count__gt=3)
+# SQL: ... GROUP BY author.id HAVING COUNT(book.id) > 3
+
+# Categories with average product price above $50
+Category.objects.values('id', 'name').annotate(
+    avg_price=Avg('products__price')
+).filter(avg_price__gt=50)
+# SQL: ... GROUP BY category.id HAVING AVG(products.price) > 50
+
+# Categories with no products at all
+Category.objects.annotate(
+    product_count=Count('products')
+).filter(product_count=0)
+
+# --- Combining both ---
+# Active authors with more than 3 published books
+Author.objects.filter(
+    is_active=True                    # WHERE is_active = true
+).annotate(
+    published_count=Count('books', filter=Q(books__status='published'))
+).filter(
+    published_count__gt=3             # HAVING published_count > 3
+)</code></pre></div>
+
+  <!-- SECTION 5 -->
+  <h2>5. Count with distinct</h2>
+  <p>By default, <code>Count('related_field')</code> counts all rows from the JOIN, which may include duplicates if multiple joins are involved. Use <code>distinct=True</code> to count only unique values.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># Tags annotated with the number of unique authors who used them
+Tag.objects.annotate(
+    unique_author_count=Count('posts__author', distinct=True)
+)
+# Without distinct=True: counts one per post (many posts, same author = multiple counts)
+# With distinct=True: counts each author only once per tag
+
+# Products annotated with unique reviewer count
+Product.objects.annotate(
+    reviewer_count=Count('reviews__user', distinct=True),
+    review_count=Count('reviews'),  # total reviews (not distinct)
+)
+
+# When does distinct matter?
+# If you annotate with Count on a traversal that goes through M2M or multiple FKs,
+# you can get unexpected inflation. Rule: when in doubt, use distinct=True.
+# Cost: small — distinct adds a DISTINCT keyword to the sub-aggregation.
+
+# Example of inflation without distinct:
+# Post has M2M tags. Tag has M2M related_posts.
+# Post.objects.annotate(tag_count=Count('tags'))  # fine — direct M2M
+# Author.objects.annotate(unique_tag_count=Count('books__tags', distinct=True))  # needs distinct!</code></pre></div>
+
+  <!-- SECTION 6 -->
+  <h2>6. Conditional Aggregations</h2>
+  <p>Instead of running multiple queries for different subsets, use the <code>filter=</code> argument inside aggregation functions. This translates to a SQL <code>CASE WHEN</code> expression inside the aggregate — a single query, multiple counts.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Sum, Q
+
+# --- Conditional Count (one query, multiple counts) ---
+Product.objects.aggregate(
+    total_count     = Count('id'),
+    published_count = Count('id', filter=Q(status='published')),
+    draft_count     = Count('id', filter=Q(status='draft')),
+    archived_count  = Count('id', filter=Q(status='archived')),
+)
+# SQL: SELECT
+#        COUNT(*),
+#        COUNT(*) FILTER (WHERE status = 'published'),  -- PostgreSQL syntax
+#        COUNT(*) FILTER (WHERE status = 'draft'),
+#        COUNT(*) FILTER (WHERE status = 'archived')
+# FROM product;
+
+# Much better than:
+# Product.objects.filter(status='published').count()  # 3 separate queries!
+# Product.objects.filter(status='draft').count()
+# Product.objects.filter(status='archived').count()
+
+# --- Conditional Sum ---
+Order.objects.aggregate(
+    total_revenue       = Sum('total'),
+    high_value_revenue  = Sum('total', filter=Q(total__gt=1000)),
+    domestic_revenue    = Sum('total', filter=Q(customer__country='US')),
+)
+
+# --- Conditional annotation (per row) ---
+# Per category: count of expensive vs cheap products
+Category.objects.annotate(
+    premium_count = Count('products', filter=Q(products__price__gt=100)),
+    budget_count  = Count('products', filter=Q(products__price__lte=100)),
+    total_count   = Count('products'),
+)
+
+# --- Using Case/When for conditional values (more complex) ---
+from django.db.models import Case, When, IntegerField
+
+Product.objects.annotate(
+    price_tier=Case(
+        When(price__lt=10,  then=1),
+        When(price__lt=50,  then=2),
+        When(price__lt=100, then=3),
+        default=4,
+        output_field=IntegerField()
+    )
+).values('price_tier').annotate(count=Count('id'))</code></pre></div>
+
+  <!-- SECTION 7 -->
+  <h2>7. Aggregations with Related Models</h2>
+  <p>Combine aggregations with related field traversal to build analytics queries that would require complex raw SQL — but expressed cleanly through the ORM.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Sum, Count, Avg, Max, Q
+
+# --- Top customers by revenue ---
+Customer.objects.annotate(
+    total_spent   = Sum('orders__total'),
+    order_count   = Count('orders'),
+    avg_order_val = Avg('orders__total'),
+    last_order    = Max('orders__created_at'),
+).filter(
+    order_count__gte=1      # only customers with orders
+).order_by('-total_spent')[:10]  # top 10
+
+# --- Products with rating summary ---
+Product.objects.annotate(
+    avg_rating    = Avg('reviews__rating'),
+    review_count  = Count('reviews'),
+    five_star_count = Count('reviews', filter=Q(reviews__rating=5)),
+).filter(
+    review_count__gte=5         # minimum review threshold
+).order_by('-avg_rating')
+
+# --- Author stats with conditional counts ---
+Author.objects.annotate(
+    total_books     = Count('books'),
+    published_books = Count('books', filter=Q(books__status='published')),
+    draft_books     = Count('books', filter=Q(books__status='draft')),
+    avg_book_rating = Avg('books__reviews__rating'),
+).filter(
+    total_books__gt=0
+).order_by('-published_books')
+
+# --- Inventory alert: categories where avg stock is low ---
+Category.objects.annotate(
+    avg_stock     = Avg('products__stock'),
+    product_count = Count('products'),
+).filter(
+    avg_stock__lt=10,
+    product_count__gt=0
+).order_by('avg_stock')
+
+# --- Revenue per category per month ---
+from django.db.models.functions import TruncMonth
+Order.objects.annotate(
+    month=TruncMonth('created_at')
+).values(
+    'month',
+    'items__product__category__name'
+).annotate(
+    revenue=Sum('items__quantity') * Sum('items__unit_price')
+    # Note: for real money math, use ExpressionWrapper or annotate item totals first
+).order_by('month', 'items__product__category__name')</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ GOTCHA — Aggregation Across Multiple JOINs</div>
+    When you annotate with multiple Count expressions that each traverse different related paths, you can get inflated counts. For example, <code>Author.objects.annotate(book_count=Count('books'), review_count=Count('books__reviews'))</code> may give wrong counts because the JOIN for reviews inflates the book rows. Fix: use <code>distinct=True</code> on both counts, or annotate with separate subqueries.
+  </div>
+
+  <!-- SECTION 8 — EXERCISES -->
+  <h2>8. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Top 5 most-reviewed products with average rating</summary>
+    <div class="exercise-body">
+      <p>Given <code>Product</code> and <code>Review</code> models (Review has FK to Product, and a <code>rating</code> IntegerField 1-5), write a query that returns the top 5 products ordered by review count descending, including their average rating. Only include products with at least 5 reviews.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Avg
+
+top_products = Product.objects.annotate(
+    review_count = Count('reviews'),
+    avg_rating   = Avg('reviews__rating'),
+).filter(
+    review_count__gte=5      # HAVING review_count >= 5
+).order_by(
+    '-review_count'          # most reviewed first
+)[:5]
+
+for p in top_products:
+    print(f"{p.name}: {p.review_count} reviews, avg {p.avg_rating:.1f} stars")</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Monthly order report</summary>
+    <div class="exercise-body">
+      <p>Given an <code>Order</code> model with <code>created_at</code> (DateTimeField) and <code>total</code> (DecimalField), write a query that groups orders by month and returns the count and total revenue for each month, ordered chronologically.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Sum
+from django.db.models.functions import TruncMonth
+
+monthly_report = Order.objects.annotate(
+    month=TruncMonth('created_at')
+).values('month').annotate(
+    order_count = Count('id'),
+    revenue     = Sum('total'),
+).order_by('month')
+
+# Usage
+for row in monthly_report:
+    print(f"{row['month'].strftime('%Y-%m')}: "
+          f"{row['order_count']} orders, "
+          f"${row['revenue']:.2f} revenue")
+
+# Bonus: limit to current year
+from django.utils import timezone
+current_year = timezone.now().year
+
+monthly_report = Order.objects.filter(
+    created_at__year=current_year
+).annotate(
+    month=TruncMonth('created_at')
+).values('month').annotate(
+    order_count=Count('id'),
+    revenue=Sum('total'),
+).order_by('month')</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Categories with high average price and enough products</summary>
+    <div class="exercise-body">
+      <p>Find all categories where the average product price is above $50 AND the category has more than 10 products. Return the category name, product count, and average price, ordered by average price descending.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Avg
+
+premium_categories = Category.objects.annotate(
+    product_count = Count('products'),
+    avg_price     = Avg('products__price'),
+).filter(
+    product_count__gt=10,   # HAVING product_count > 10
+    avg_price__gt=50,       # HAVING avg_price > 50
+).order_by('-avg_price').values(
+    'name', 'product_count', 'avg_price'
+)
+
+# Usage
+for cat in premium_categories:
+    print(f"{cat['name']}: {cat['product_count']} products, "
+          f"avg ${cat['avg_price']:.2f}")
+
+# If you need the full model instance (not just values), drop .values():
+premium_categories = Category.objects.annotate(
+    product_count=Count('products'),
+    avg_price=Avg('products__price'),
+).filter(
+    product_count__gt=10,
+    avg_price__gt=50,
+).order_by('-avg_price')</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 9 — INTERVIEW TIPS -->
+  <h2>9. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — aggregate() vs annotate()</div>
+    <p><code>aggregate()</code> returns a single dict — it collapses the entire QuerySet into one result. Use it for dashboard stats, single computed values. <code>annotate()</code> adds a column to every row and returns a QuerySet — you can still filter, slice, and iterate it. The key mental model: <code>aggregate()</code> is like SQL's SELECT with aggregates and no GROUP BY. <code>annotate()</code> is SELECT with aggregates and GROUP BY (grouped by the model's PK by default).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — filter() Before vs After annotate() = WHERE vs HAVING</div>
+    <p>This is the aggregation question most likely to appear in a senior interview. <code>.filter()</code> before <code>.annotate()</code> generates a SQL <code>WHERE</code> clause — it restricts rows before grouping. <code>.filter()</code> after <code>.annotate()</code> generates a SQL <code>HAVING</code> clause — it filters groups after the aggregation. Classic example: "categories with more than 5 products" requires filter AFTER annotate (<code>HAVING COUNT > 5</code>). "Products in the 'electronics' category" goes BEFORE annotate (<code>WHERE category = 'electronics'</code>).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Conditional Count vs Two Queries</div>
+    <p>A common optimization question: "how do you get the count of published vs draft products in one query?" The naive answer is two <code>.filter().count()</code> calls — two queries. The correct answer is <code>aggregate(published=Count('id', filter=Q(status='published')), draft=Count('id', filter=Q(status='draft')))</code> — one query. This uses SQL's <code>FILTER</code> clause (PostgreSQL) or <code>CASE WHEN</code> (other DBs), which Django handles transparently based on your database backend.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Count vs Count(distinct=True)</div>
+    <p><code>Count('books__reviews__user')</code> traverses: author → books → reviews → user, and counts every row in that JOIN result — meaning if a user reviewed 3 books by the same author, they're counted 3 times. <code>Count('books__reviews__user', distinct=True)</code> counts each user only once per author, no matter how many books they reviewed. Rule of thumb: when traversing two or more levels of related objects, use <code>distinct=True</code> unless you specifically want the full JOIN count.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li><code>aggregate()</code> returns a dict — one result for the whole QuerySet, no GROUP BY</li>
+      <li><code>annotate()</code> returns a QuerySet — adds a computed column per row, uses GROUP BY on the model PK</li>
+      <li><code>.values().annotate()</code> = GROUP BY the values fields — the workhorse for dashboard queries</li>
+      <li>Filter before annotate = SQL WHERE (restricts rows before grouping)</li>
+      <li>Filter after annotate = SQL HAVING (filters on the computed aggregate value)</li>
+      <li>Use <code>Count('field', filter=Q(...))</code> for conditional counts in a single query</li>
+      <li>Use <code>Count('related', distinct=True)</code> when traversing multiple relationship levels to prevent inflated counts</li>
+      <li>Aggregate functions return <code>None</code> on empty QuerySets — always guard with <code>or 0</code></li>
+      <li><code>TruncMonth</code>, <code>TruncDate</code>, <code>TruncYear</code> from <code>django.db.models.functions</code> enable time-based grouping</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

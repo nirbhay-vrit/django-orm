@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 1 — Models, Fields &amp; Migrations | Django ORM Mastery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#252a3d;--border:#2e3350;--accent:#818cf8;--accent-dim:#3730a3;--green:#4ade80;--amber:#fbbf24;--red:#f87171;--muted:#64748b;--text:#e2e8f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;line-height:1.75;font-size:16px;}
+nav{position:sticky;top:0;background:rgba(15,17,23,0.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:.75rem 2rem;display:flex;align-items:center;justify-content:space-between;z-index:100;}
+.nav-brand{font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:700;text-decoration:none;font-size:.9rem;}
+.nav-links{display:flex;gap:.75rem;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.85rem;padding:.35rem .75rem;border-radius:6px;border:1px solid var(--border);transition:all .2s;}
+.nav-links a:hover{color:var(--text);border-color:var(--accent);}
+.nav-day{color:var(--muted);font-size:.8rem;font-family:'JetBrains Mono',monospace;}
+main{max-width:900px;margin:0 auto;padding:3rem 2rem 6rem;}
+.day-badge{display:inline-block;background:var(--accent-dim);color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:.75rem;padding:.2rem .75rem;border-radius:20px;border:1px solid var(--accent);margin-bottom:1rem;}
+h1{font-size:2.1rem;font-weight:700;line-height:1.2;margin-bottom:.75rem;}
+.hero-desc{color:var(--muted);font-size:1rem;margin-bottom:2rem;}
+.objectives{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:2.5rem;}
+.objectives h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:1rem;font-family:'JetBrains Mono',monospace;}
+.objectives ul{list-style:none;}
+.objectives li{padding:.3rem 0 .3rem 1.5rem;position:relative;color:var(--muted);font-size:.95rem;}
+.objectives li::before{content:'→';position:absolute;left:0;color:var(--accent);}
+section{margin-bottom:3rem;}
+h2.section-title{font-size:1.4rem;font-weight:600;margin-bottom:1.25rem;padding-bottom:.5rem;border-bottom:1px solid var(--border);}
+h3{font-size:1.1rem;font-weight:600;margin:1.75rem 0 .75rem;color:var(--accent);}
+p{margin-bottom:1rem;}
+.code-wrap{position:relative;margin:1.25rem 0;}
+.code-label{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:.4rem 1rem;background:#1d2033;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;display:block;}
+.code-wrap pre{margin:0!important;border-radius:0 0 8px 8px!important;border:1px solid var(--border)!important;}
+.copy-btn{position:absolute;top:2.1rem;right:.5rem;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:.65rem;padding:.2rem .5rem;border-radius:4px;cursor:pointer;font-family:'JetBrains Mono',monospace;}
+.copy-btn:hover{color:var(--text);border-color:var(--accent);}
+.interview-tip{background:#1c1400;border:1px solid #854d0e;border-left:4px solid var(--amber);border-radius:8px;padding:1.25rem 1.5rem;margin:1.5rem 0;}
+.tip-label{font-family:'JetBrains Mono',monospace;font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:.5rem;}
+.interview-tip p{color:#fef3c7;margin:.25rem 0;font-size:.95rem;}
+details{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:1rem 0;overflow:hidden;}
+summary{padding:1rem 1.25rem;cursor:pointer;font-weight:500;font-size:.95rem;list-style:none;display:flex;align-items:center;gap:.5rem;}
+summary::before{content:'▶';font-size:.65rem;color:var(--accent);transition:transform .2s;flex-shrink:0;}
+details[open] summary::before{transform:rotate(90deg);}
+.ex-body{padding:0 1.25rem 1.25rem;}
+.recap{background:linear-gradient(135deg,#1a1d27,#252a3d);border:1px solid var(--accent-dim);border-radius:12px;padding:2rem;margin-top:3rem;}
+.recap h2{border:none;font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:1rem;}
+.recap ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;}
+.recap li{padding-left:1.25rem;position:relative;font-size:.9rem;color:var(--muted);}
+.recap li::before{content:'✓';position:absolute;left:0;color:var(--green);}
+.bottom-nav{display:flex;justify-content:space-between;margin-top:4rem;padding-top:2rem;border-top:1px solid var(--border);}
+.bottom-nav a{display:flex;align-items:center;gap:.5rem;color:var(--muted);text-decoration:none;font-size:.9rem;padding:.7rem 1.25rem;border:1px solid var(--border);border-radius:8px;transition:all .2s;}
+.bottom-nav a:hover{color:var(--text);border-color:var(--accent);}
+.bottom-nav .empty{visibility:hidden;}
+code:not(pre code){font-family:'JetBrains Mono',monospace;background:var(--surface2);padding:.15em .4em;border-radius:4px;font-size:.875em;color:#c7d2fe;}
+pre code{font-family:'JetBrains Mono',monospace!important;font-size:.875rem!important;}
+ul,ol{padding-left:1.5rem;margin-bottom:1rem;}
+li{margin-bottom:.3rem;color:var(--muted);}
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.875rem;}
+th{background:var(--surface2);padding:.6rem 1rem;text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border:1px solid var(--border);}
+td{padding:.6rem 1rem;border:1px solid var(--border);vertical-align:top;}
+tr:nth-child(even) td{background:var(--surface);}
+.warning{background:#1a0000;border:1px solid #7f1d1d;border-left:4px solid var(--red);border-radius:8px;padding:1rem 1.25rem;margin:1rem 0;font-size:.9rem;color:#fca5a5;}
+.note{background:var(--surface);border-left:4px solid var(--accent);border-radius:4px;padding:1rem 1.25rem;margin:1rem 0;font-size:.9rem;}
+td code,th code{font-family:'JetBrains Mono',monospace;background:var(--surface2);padding:.1em .35em;border-radius:3px;font-size:.82em;color:#c7d2fe;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="syllabus.html" class="nav-brand">django-orm-mastery/</a>
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <span class="nav-day">Day 1 / 14</span>
+    <div class="nav-links">
+      <a href="syllabus.html">Syllabus</a>
+      <a href="day2.html">Next: QuerySet Basics →</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="day-badge">Day 01 / 14</div>
+  <h1>Models, Fields &amp; Migrations</h1>
+  <p class="hero-desc">Everything starts with a model. This day covers how Django maps Python classes to database tables, which field types to reach for, all the critical field options, how to configure model behavior with Meta, and the migration workflow.</p>
+
+  <div class="objectives">
+    <h2>Learning Objectives</h2>
+    <ul>
+      <li>Understand what Django ORM is and how it maps Python classes to DB tables</li>
+      <li>Know all essential field types and when to use each one</li>
+      <li>Master field options: null, blank, default, unique, choices, db_index, and more</li>
+      <li>Configure model behavior with the Meta inner class</li>
+      <li>Run and understand the full migration workflow</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <section>
+    <h2 class="section-title">1. What is ORM?</h2>
+    <p>ORM stands for <strong>Object-Relational Mapper</strong>. It is a layer that translates between your Python code and the relational database. Instead of writing raw SQL, you work with Python classes and objects — Django figures out the SQL.</p>
+    <ul>
+      <li>A Python <strong>class</strong> maps to a DB <strong>table</strong></li>
+      <li>A class <strong>instance</strong> maps to a <strong>row</strong></li>
+      <li>A class <strong>attribute</strong> maps to a <strong>column</strong></li>
+    </ul>
+    <p>Here is what Django produces from a simple Python class:</p>
+    <div class="code-wrap">
+      <span class="code-label">python — what you write</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-python">from django.db import models
+
+class Article(models.Model):
+    title = models.CharField(max_length=200)
+    views = models.IntegerField(default=0)</code></pre>
+    </div>
+    <div class="code-wrap">
+      <span class="code-label">sql — what Django generates</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-sql">CREATE TABLE "blog_article" (
+    "id"     integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "title"  varchar(200) NOT NULL,
+    "views"  integer NOT NULL
+);</code></pre>
+    </div>
+    <p>Django auto-generates the table name as <code>appname_modelname</code> (lowercase). You get a free <code>id</code> primary key unless you define your own.</p>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section>
+    <h2 class="section-title">2. Your First Model</h2>
+    <div class="code-wrap">
+      <span class="code-label">models.py</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-python">from django.db import models
+
+class Article(models.Model):
+    title = models.CharField(max_length=200)
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    is_published = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.title</code></pre>
+    </div>
+    <ul>
+      <li><code>models.Model</code> — the base class every model must inherit from</li>
+      <li><code>id</code> — Django adds a <code>BigAutoField</code> primary key automatically (you never need to declare it)</li>
+      <li><code>__str__</code> — controls how the object prints in the shell, admin, and logs</li>
+      <li><code>auto_now_add=True</code> — sets the field to <em>now</em> when the row is first created; never updates again</li>
+      <li><code>auto_now=True</code> — sets the field to <em>now</em> every time <code>.save()</code> is called; updates on every write</li>
+    </ul>
+    <div class="note">
+      <strong>auto_now_add vs auto_now:</strong> Use <code>auto_now_add</code> for "created at" timestamps and <code>auto_now</code> for "last updated at" timestamps. Fields with either option are automatically set to <code>editable=False</code> and cannot be overridden in forms.
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section>
+    <h2 class="section-title">3. Field Types Reference</h2>
+    <p>Pick the right field type — Django maps each one to the most appropriate DB column type for your backend.</p>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Description</th><th>Key params</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>CharField</code></td><td>Short strings (VARCHAR). Always required: <code>max_length</code>.</td><td><code>max_length</code></td></tr>
+        <tr><td><code>TextField</code></td><td>Long / unlimited text (TEXT). No <code>max_length</code>.</td><td>—</td></tr>
+        <tr><td><code>IntegerField</code></td><td>Signed integer (−2 billion to +2 billion).</td><td>—</td></tr>
+        <tr><td><code>PositiveIntegerField</code></td><td>Integer ≥ 0 with a DB CHECK constraint.</td><td>—</td></tr>
+        <tr><td><code>BigIntegerField</code></td><td>8-byte signed integer (very large numbers).</td><td>—</td></tr>
+        <tr><td><code>SmallIntegerField</code></td><td>2-byte signed integer (−32 768 to 32 767).</td><td>—</td></tr>
+        <tr><td><code>FloatField</code></td><td>Floating-point number. <strong>Imprecise</strong> — not for money.</td><td>—</td></tr>
+        <tr><td><code>DecimalField</code></td><td>Precise fixed-point decimal. Use for money and measurements.</td><td><code>max_digits</code>, <code>decimal_places</code></td></tr>
+        <tr><td><code>BooleanField</code></td><td>True / False (BOOLEAN or TINYINT).</td><td><code>default</code></td></tr>
+        <tr><td><code>DateField</code></td><td>Date only (YYYY-MM-DD).</td><td><code>auto_now</code>, <code>auto_now_add</code></td></tr>
+        <tr><td><code>DateTimeField</code></td><td>Date + time. Use with <code>USE_TZ=True</code> for timezone-aware datetimes.</td><td><code>auto_now</code>, <code>auto_now_add</code></td></tr>
+        <tr><td><code>TimeField</code></td><td>Time only (HH:MM:ss.ffffff).</td><td>—</td></tr>
+        <tr><td><code>DurationField</code></td><td>Time duration (Python <code>timedelta</code>). Stored as microseconds.</td><td>—</td></tr>
+        <tr><td><code>EmailField</code></td><td>CharField subclass with email format validation.</td><td><code>max_length</code> (default 254)</td></tr>
+        <tr><td><code>URLField</code></td><td>CharField subclass with URL format validation.</td><td><code>max_length</code> (default 200)</td></tr>
+        <tr><td><code>SlugField</code></td><td>CharField for URL-safe strings (letters, numbers, hyphens, underscores).</td><td><code>max_length</code> (default 50)</td></tr>
+        <tr><td><code>UUIDField</code></td><td>Universally Unique Identifier. Use <code>default=uuid.uuid4</code> for auto-generation.</td><td><code>default</code></td></tr>
+        <tr><td><code>JSONField</code></td><td>Store Python dicts/lists as JSON. PostgreSQL native; SQLite 3.9+.</td><td><code>default</code></td></tr>
+        <tr><td><code>FileField</code></td><td>File upload. Stores path string in DB; file on disk/storage.</td><td><code>upload_to</code></td></tr>
+        <tr><td><code>ImageField</code></td><td>FileField with image validation (requires Pillow).</td><td><code>upload_to</code></td></tr>
+        <tr><td><code>BinaryField</code></td><td>Raw bytes (BLOB). Not queryable — use sparingly.</td><td>—</td></tr>
+        <tr><td><code>AutoField</code></td><td>4-byte auto-increment PK. Usually set automatically.</td><td>—</td></tr>
+        <tr><td><code>BigAutoField</code></td><td>8-byte auto-increment PK. Django 3.2+ default.</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <div class="warning">
+      <strong>FloatField vs DecimalField:</strong> Never use <code>FloatField</code> for money or any value where exactness matters. Floating-point arithmetic introduces rounding errors (<code>0.1 + 0.2 != 0.3</code>). Use <code>DecimalField(max_digits=10, decimal_places=2)</code> for prices.
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section>
+    <h2 class="section-title">4. Field Options</h2>
+    <p>Field options modify the behavior of any field. They control DB constraints, form validation, default values, and display.</p>
+    <table>
+      <thead>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>null</code></td><td>bool</td><td>False</td><td>Allows <code>NULL</code> in the database column.</td></tr>
+        <tr><td><code>blank</code></td><td>bool</td><td>False</td><td>Allows empty string in form/serializer validation.</td></tr>
+        <tr><td><code>default</code></td><td>any / callable</td><td>—</td><td>Default value. Pass a callable (not a mutable object) for dynamic defaults.</td></tr>
+        <tr><td><code>unique</code></td><td>bool</td><td>False</td><td>Adds a UNIQUE constraint to the column.</td></tr>
+        <tr><td><code>db_index</code></td><td>bool</td><td>False</td><td>Creates a database index on this column.</td></tr>
+        <tr><td><code>choices</code></td><td>list of tuples</td><td>—</td><td>Restricts values. Enables <code>.get_FOO_display()</code> method.</td></tr>
+        <tr><td><code>verbose_name</code></td><td>str</td><td>derived from field name</td><td>Human-readable name shown in forms and admin.</td></tr>
+        <tr><td><code>db_column</code></td><td>str</td><td>field name</td><td>Override the actual column name in the database.</td></tr>
+        <tr><td><code>primary_key</code></td><td>bool</td><td>False</td><td>Makes this field the primary key; removes the auto <code>id</code>.</td></tr>
+        <tr><td><code>editable</code></td><td>bool</td><td>True</td><td>If False, excluded from forms and admin (useful for computed fields).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Choices with TextChoices enum</h3>
+    <p>The modern way to define choices is with a <code>TextChoices</code> (or <code>IntegerChoices</code>) enum. It keeps your constants in one place and adds IDE autocomplete.</p>
+    <div class="code-wrap">
+      <span class="code-label">python — choices example</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-python">from django.db import models
+
+class Status(models.TextChoices):
+    DRAFT     = 'draft', 'Draft'
+    PUBLISHED = 'pub',   'Published'
+    ARCHIVED  = 'arc',   'Archived'
+
+class Article(models.Model):
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+
+# Usage:
+article = Article.objects.get(pk=1)
+article.status                    # 'pub'
+article.get_status_display()      # 'Published'
+article.status == Status.PUBLISHED  # True</code></pre>
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section>
+    <h2 class="section-title">5. The Meta Class</h2>
+    <p>The inner <code>Meta</code> class controls table-level behavior: default ordering, the actual DB table name, database indexes, and constraints.</p>
+    <div class="code-wrap">
+      <span class="code-label">models.py — meta class options</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-python">from django.db import models
+
+class Article(models.Model):
+    title      = models.CharField(max_length=200)
+    author     = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+    status     = models.CharField(max_length=10)
+    views      = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # Override the default auto-generated table name
+        db_table = 'blog_articles'
+
+        # Default ordering for .all() and unordered querysets
+        # Prefix '-' for descending
+        ordering = ['-created_at']
+
+        # Human-readable names used in Django admin
+        verbose_name        = 'Article'
+        verbose_name_plural = 'Articles'
+
+        # Database indexes — more control than db_index=True on individual fields
+        indexes = [
+            models.Index(fields=['title'],          name='article_title_idx'),
+            models.Index(fields=['author', 'status'], name='article_author_status_idx'),
+        ]
+
+        # Composite unique constraint (across multiple columns)
+        unique_together = [['author', 'title']]
+
+        # Database-level CHECK constraint
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(views__gte=0),
+                name='non_negative_views'
+            )
+        ]</code></pre>
+    </div>
+    <p>Key Meta options to know:</p>
+    <ul>
+      <li><code>ordering</code> — applied to all querysets by default; can be expensive if not indexed</li>
+      <li><code>db_table</code> — useful when working with legacy databases or enforcing naming conventions</li>
+      <li><code>indexes</code> — prefer this over <code>db_index=True</code> when you need composite or named indexes</li>
+      <li><code>unique_together</code> — creates a composite UNIQUE constraint; equivalent to <code>UniqueConstraint</code> (newer API)</li>
+      <li><code>constraints</code> — the modern way to add CHECK, UNIQUE, and other DB constraints with Python expressions</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section>
+    <h2 class="section-title">6. Migrations</h2>
+    <p>Migrations are Django's version control for your database schema. Every time you change a model, you create a migration file that records exactly what changed, then apply it to the database.</p>
+
+    <h3>Core Commands</h3>
+    <div class="code-wrap">
+      <span class="code-label">shell — migration commands</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-bash"># Detect model changes and create a new migration file
+python manage.py makemigrations
+
+# Apply all pending (unapplied) migrations to the database
+python manage.py migrate
+
+# List all migrations and whether they have been applied ([X] = applied)
+python manage.py showmigrations
+
+# Show the raw SQL that a migration would run (without applying it)
+python manage.py sqlmigrate blog 0001
+
+# Roll back ALL migrations for the 'blog' app (drops those tables)
+python manage.py migrate blog zero
+
+# Roll back to a specific migration
+python manage.py migrate blog 0002</code></pre>
+    </div>
+
+    <h3>Migration File Anatomy</h3>
+    <div class="code-wrap">
+      <span class="code-label">blog/migrations/0001_initial.py — generated file</span>
+      <button class="copy-btn">Copy</button>
+      <pre><code class="language-python">from django.db import migrations, models
+
+class Migration(migrations.Migration):
+
+    # This migration depends on these other migrations being applied first
+    dependencies = [
+        ('auth', '0012_alter_user_first_name_max_length'),
+    ]
+
+    # List of operations that modify the schema
+    operations = [
+        migrations.CreateModel(
+            name='Article',
+            fields=[
+                ('id',    models.BigAutoField(auto_created=True, primary_key=True)),
+                ('title', models.CharField(max_length=200)),
+                ('body',  models.TextField()),
+            ],
+        ),
+    ]</code></pre>
+    </div>
+    <p><strong>When to create a new migration:</strong> any time you add, remove, or rename a field; change a field type, option, or constraint; add or remove a model entirely. Run <code>makemigrations</code> after every model change, commit the migration file to version control, and run <code>migrate</code> in each environment (dev, staging, production).</p>
+  </section>
+
+  <!-- INTERVIEW TIPS -->
+  <section>
+    <h2 class="section-title">Interview Tips</h2>
+
+    <div class="interview-tip">
+      <div class="tip-label">Interview Question</div>
+      <p><strong>"What is the difference between null=True and blank=True?"</strong></p>
+      <p><code>null=True</code> is a <strong>database</strong> concept — it allows the column to store <code>NULL</code>. <code>blank=True</code> is a <strong>validation</strong> concept — it allows an empty value in Django forms and serializers.</p>
+      <p>For optional string fields always use both: <code>null=True, blank=True</code>. For non-string fields (IntegerField, BooleanField), only <code>null=True</code> is needed.</p>
+      <p>Common mistake: <code>CharField(null=True)</code> creates ambiguity — you now have two ways to represent "no value": <code>NULL</code> and an empty string <code>""</code>. Django convention is to use <code>""</code> for empty strings and reserve <code>NULL</code> for truly unknown values on non-string fields.</p>
+    </div>
+
+    <div class="interview-tip">
+      <div class="tip-label">Interview Question</div>
+      <p><strong>"Why does Django add an id field automatically?"</strong></p>
+      <p>Django adds a <code>BigAutoField</code> primary key named <code>id</code> unless you set <code>primary_key=True</code> on one of your own fields or change <code>DEFAULT_AUTO_FIELD</code> in settings. As of Django 3.2+, the default is <code>BigAutoField</code> (8-byte integer), which handles billions of rows before overflowing. Older projects may use <code>AutoField</code> (4-byte, max ~2 billion). You can override this project-wide in <code>settings.py</code>: <code>DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'</code>.</p>
+    </div>
+  </section>
+
+  <!-- EXERCISES -->
+  <section>
+    <h2 class="section-title">Exercises</h2>
+
+    <details>
+      <summary>Exercise 1 — Define a Product model</summary>
+      <div class="ex-body">
+        <p>Define a <code>Product</code> model with the following fields:</p>
+        <ul>
+          <li><code>name</code> — CharField, max 200 chars</li>
+          <li><code>price</code> — DecimalField, 2 decimal places, max 10 digits</li>
+          <li><code>stock</code> — PositiveIntegerField, default 0</li>
+          <li><code>category</code> — CharField with choices: electronics / clothing / food</li>
+          <li><code>description</code> — optional TextField (can be blank or null)</li>
+          <li><code>created_at</code> — auto DateTimeField (set on creation only)</li>
+        </ul>
+        <p>Add a Meta class with ordering by name and a unique constraint on name.</p>
+        <div class="code-wrap">
+          <span class="code-label">solution</span>
+          <button class="copy-btn">Copy</button>
+          <pre><code class="language-python">from django.db import models
+
+class Category(models.TextChoices):
+    ELECTRONICS = 'electronics', 'Electronics'
+    CLOTHING    = 'clothing',    'Clothing'
+    FOOD        = 'food',        'Food'
+
+class Product(models.Model):
+    name        = models.CharField(max_length=200)
+    price       = models.DecimalField(max_digits=10, decimal_places=2)
+    stock       = models.PositiveIntegerField(default=0)
+    category    = models.CharField(max_length=20, choices=Category.choices)
+    description = models.TextField(blank=True, null=True)
+    created_at  = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(fields=['name'], name='unique_product_name')
+        ]
+
+    def __str__(self):
+        return self.name</code></pre>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Exercise 2 — Inspect generated SQL</summary>
+      <div class="ex-body">
+        <p>After running <code>makemigrations</code> for your Product model, run:</p>
+        <div class="code-wrap">
+          <span class="code-label">shell</span>
+          <button class="copy-btn">Copy</button>
+          <pre><code class="language-bash">python manage.py sqlmigrate yourapp 0001</code></pre>
+        </div>
+        <p>You will see the raw <code>CREATE TABLE</code> statement. Verify the column types Django chose for DecimalField, PositiveIntegerField, and the unique constraint. Notice Django generates names for constraints automatically if you do not specify them — always name your constraints explicitly to avoid migration conflicts.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Exercise 3 — unique=True vs db_index=True</summary>
+      <div class="ex-body">
+        <p>Add a <code>sku</code> field: unique, max 20 chars, with a DB index. What is the difference between <code>unique=True</code> and <code>db_index=True</code>?</p>
+        <div class="code-wrap">
+          <span class="code-label">solution</span>
+          <button class="copy-btn">Copy</button>
+          <pre><code class="language-python">sku = models.CharField(max_length=20, unique=True)</code></pre>
+        </div>
+        <p><strong>unique=True</strong> creates both a UNIQUE constraint AND a database index (two-for-one). The index is created implicitly because uniqueness checks require fast lookups.</p>
+        <p><strong>db_index=True</strong> creates only a regular index — no uniqueness enforcement. Use it when you need fast lookups but duplicates are allowed. Since <code>unique=True</code> already creates an index, adding <code>db_index=True</code> alongside it is redundant.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Day 1 Recap</h2>
+    <ul>
+      <li>Django ORM maps Python → SQL</li>
+      <li>CharField vs TextField</li>
+      <li>null=True (DB) vs blank=True (validation)</li>
+      <li>FloatField (imprecise) vs DecimalField (precise)</li>
+      <li>auto_now_add (set once) vs auto_now (update always)</li>
+      <li>choices with TextChoices enum</li>
+      <li>Meta.ordering, db_table, indexes</li>
+      <li>makemigrations → migrate workflow</li>
+      <li>CheckConstraint for DB-level validation</li>
+      <li>unique_together for composite uniqueness</li>
+    </ul>
+  </div>
+
+  <div class="bottom-nav">
+    <a class="empty" aria-hidden="true">placeholder</a>
+    <a href="day2.html">Day 2: QuerySet Basics &amp; CRUD →</a>
+  </div>
+</main>
+
+<script>
+hljs.highlightAll();
+document.querySelectorAll('.copy-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const code=btn.closest('.code-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code);
+    btn.textContent='Copied!';
+    setTimeout(()=>btn.textContent='Copy',1500);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 2 — QuerySet Basics &amp; CRUD | Django ORM Mastery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3250;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #818cf8; --amber: #fbbf24; --green: #4ade80;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.75; }
+
+.top-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(15,17,23,0.92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; height: 52px; gap: 16px;
+}
+.nav-link { color: var(--muted); text-decoration: none; font-size: 0.85rem; font-weight: 500; white-space: nowrap; transition: color 0.15s; }
+.nav-link:hover { color: var(--text); }
+.nav-link.syllabus { color: var(--accent); }
+.nav-spacer { flex: 1; }
+
+.main { max-width: 860px; margin: 0 auto; padding: 48px 24px 96px; }
+.page-header { margin-bottom: 44px; }
+.day-label { font-size: 0.73rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.page-title { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 14px; }
+.page-desc { color: var(--muted); font-size: 1rem; max-width: 620px; }
+
+.objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; padding: 22px 26px; margin-bottom: 44px; }
+.objectives h3 { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+.objectives ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.objectives li { font-size: 0.92rem; color: var(--muted); display: flex; align-items: flex-start; gap: 10px; }
+.objectives li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+.section { margin-bottom: 56px; }
+.section-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.section-num { width: 28px; height: 28px; border-radius: 7px; background: rgba(129,140,248,0.18); color: var(--accent); font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+p { color: var(--muted); margin-bottom: 14px; }
+p strong { color: var(--text); }
+p:last-child { margin-bottom: 0; }
+
+.eval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+@media (max-width: 600px) { .eval-grid { grid-template-columns: 1fr; } }
+.eval-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.eval-item code { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--accent); display: block; margin-bottom: 4px; }
+.eval-item span { font-size: 0.78rem; color: var(--muted); }
+
+.field-table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 0.875rem; }
+.field-table th { background: var(--surface2); color: var(--text); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--border); }
+.field-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: var(--muted); vertical-align: top; }
+.field-table tr:last-child td { border-bottom: none; }
+.field-table td:first-child { color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; }
+.field-table tr:hover td { background: var(--surface); }
+
+.code-block { position: relative; margin: 18px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.code-label { background: var(--surface2); padding: 7px 14px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.copy-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.7rem; padding: 3px 9px; border-radius: 5px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { border-color: var(--green); color: var(--green); }
+.code-block pre { margin: 0 !important; border-radius: 0 !important; }
+.code-block pre code { font-family: 'JetBrains Mono', monospace !important; font-size: 0.84rem !important; line-height: 1.65 !important; }
+
+.callout { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 14px 0; font-size: 0.88rem; color: var(--muted); }
+.callout strong { color: var(--text); }
+.callout.warn { border-left: 3px solid var(--amber); background: rgba(251,191,36,0.04); }
+.callout.warn strong { color: var(--amber); }
+
+.interview-tip { background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.25); border-left: 3px solid var(--amber); border-radius: 10px; padding: 18px 22px; margin: 24px 0; }
+.tip-header { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.interview-tip p { color: var(--text); font-size: 0.9rem; margin-bottom: 8px; }
+.interview-tip p:last-child { margin-bottom: 0; }
+.interview-tip strong { color: var(--amber); }
+
+.exercise { margin: 32px 0; }
+details { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+details > summary { padding: 16px 20px; cursor: pointer; font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 10px; list-style: none; user-select: none; transition: background 0.15s; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary:hover { background: var(--surface2); }
+.summary-icon { width: 26px; height: 26px; border-radius: 6px; background: rgba(129,140,248,0.18); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; }
+details[open] > summary { border-bottom: 1px solid var(--border); background: var(--surface2); }
+.details-body { padding: 20px 22px; }
+.details-body ol { counter-reset: item; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.details-body ol li { counter-increment: item; display: flex; gap: 10px; color: var(--muted); font-size: 0.9rem; }
+.details-body ol li::before { content: counter(item); min-width: 22px; height: 22px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.solution-toggle { margin-top: 18px; }
+.solution-toggle > summary { background: rgba(74,222,128,0.06); border: none; font-size: 0.85rem; color: var(--green); padding: 10px 16px; }
+.solution-toggle > summary:hover { background: rgba(74,222,128,0.1); }
+.solution-toggle[open] > summary { border-bottom: 1px solid rgba(74,222,128,0.2); }
+
+.recap { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--green); border-radius: 10px; padding: 22px 26px; margin-top: 56px; }
+.recap h3 { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin-bottom: 16px; }
+.recap ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.recap li { font-size: 0.9rem; color: var(--muted); display: flex; align-items: flex-start; gap: 10px; }
+.recap li::before { content: '→'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+.recap strong { color: var(--text); }
+
+.bottom-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+.btn-nav { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; padding: 10px 18px; border-radius: 8px; font-size: 0.85rem; font-weight: 500; transition: all 0.15s; }
+.btn-nav:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<nav class="top-nav">
+  <a href="day1.html" class="nav-link">← Day 1: Models</a>
+  <span class="nav-spacer"></span>
+  <a href="syllabus.html" class="nav-link syllabus">📚 Syllabus</a>
+  <span class="nav-spacer"></span>
+  <a href="day3.html" class="nav-link">Day 3: Field Lookups →</a>
+</nav>
+
+<main class="main">
+
+  <div class="page-header">
+    <div class="day-label">Day 2 of 14</div>
+    <h1 class="page-title">QuerySet Basics &amp; CRUD</h1>
+    <p class="page-desc">Master how to create, read, update, and delete records. Understand QuerySet laziness — the concept that underpins every performance decision you'll ever make with the ORM.</p>
+  </div>
+
+  <div class="objectives">
+    <h3>Learning Objectives</h3>
+    <ul>
+      <li>Understand QuerySet laziness and know exactly when SQL is executed</li>
+      <li>Create records with all five creation methods and know when to choose each</li>
+      <li>Read data with get, filter, exclude, first, last, exists, count, and slicing</li>
+      <li>Update efficiently — know the difference between save() and QuerySet.update()</li>
+      <li>Delete instances and QuerySets; understand cascade implications</li>
+    </ul>
+  </div>
+
+  <!-- MODEL SETUP -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">0</span>Models Used Throughout Today</h2>
+    <p>All examples today use these three models. They're already migrated — paste them into your <code>models.py</code> and run <code>python manage.py migrate</code>.</p>
+    <div class="code-block">
+      <div class="code-label"><span>Python — models.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python">from django.db import models
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name
+
+
+class Author(models.Model):
+    name = models.CharField(max_length=200)
+    email = models.EmailField(unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Book(models.Model):
+    title = models.CharField(max_length=300)
+    author = models.ForeignKey(
+        Author,
+        on_delete=models.CASCADE,
+        related_name='books',
+    )
+    price = models.DecimalField(max_digits=8, decimal_places=2)
+    pages = models.IntegerField()
+    published = models.DateField()
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.title</code></pre>
+    </div>
+  </section>
+
+  <!-- SECTION 1: LAZINESS -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">1</span>QuerySet Laziness</h2>
+    <p>This is the most important concept in this entire course. A QuerySet is <strong>lazy</strong> — building one does not execute any SQL. You can chain as many filters as you like; the database is only hit when you <em>evaluate</em> the QuerySet.</p>
+    <p>Evaluation happens at these points:</p>
+    <div class="eval-grid">
+      <div class="eval-item"><code>for book in qs:</code><span>Iteration triggers evaluation</span></div>
+      <div class="eval-item"><code>list(qs)</code><span>Explicit conversion to list</span></div>
+      <div class="eval-item"><code>qs.count()</code><span>SELECT COUNT(*) — no rows fetched</span></div>
+      <div class="eval-item"><code>qs.exists()</code><span>SELECT 1 LIMIT 1 — cheapest check</span></div>
+      <div class="eval-item"><code>qs.first() / .last()</code><span>SELECT ... ORDER BY id LIMIT 1</span></div>
+      <div class="eval-item"><code>qs[0] / qs[2:5]</code><span>Slicing → LIMIT/OFFSET in SQL</span></div>
+      <div class="eval-item"><code>bool(qs)</code><span>Evaluates — use .exists() instead</span></div>
+      <div class="eval-item"><code>repr(qs)</code><span>Django shell auto-calls repr()</span></div>
+    </div>
+    <div class="code-block">
+      <div class="code-label"><span>Python — laziness in action</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python"># ── Building the query — NO SQL executed yet ─────────────────────────────────
+qs = Book.objects.filter(is_active=True)
+qs = qs.filter(price__lt=30)
+qs = qs.order_by('title')
+# At this point: zero database calls. Just a description of a query.
+
+# ── Evaluation — SQL runs here ────────────────────────────────────────────────
+for book in qs:          # SELECT * FROM book WHERE is_active=1 AND price<30 ORDER BY title
+    print(book.title)
+
+# Each of these is a SEPARATE query:
+books = list(qs)         # SELECT ... (all rows into memory)
+count = qs.count()       # SELECT COUNT(*) FROM book WHERE is_active=1 AND price<30
+exists = qs.exists()     # SELECT 1 FROM book WHERE ... LIMIT 1
+first = qs.first()       # SELECT ... LIMIT 1
+
+# ── QuerySet caching ─────────────────────────────────────────────────────────
+# Once evaluated, results are cached on the QS object.
+# Iterating the SAME object again uses the cache.
+books = list(qs)  # hits DB, caches result internally
+books = list(qs)  # uses cache — no second query!
+
+# But a NEW filter creates a NEW QuerySet (no cache):
+qs2 = qs.filter(pages__gt=200)  # new QS object, no cache, will hit DB when evaluated</code></pre>
+    </div>
+  </section>
+
+  <!-- SECTION 2: CREATING -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">2</span>Creating Objects</h2>
+    <p>Five methods for creating records. Each has different semantics around database timing, signal firing, and duplicate handling.</p>
+    <div class="code-block">
+      <div class="code-label"><span>Python — all creation methods</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python">from datetime import date
+from myapp.models import Author, Book
+
+author = Author.objects.create(name="Robert Martin", email="uncle@bob.dev")
+
+# ── Method 1: Constructor + .save() ──────────────────────────────────────────
+# Object exists in Python but NOT in DB until .save() is called.
+# Useful when you need to inspect or modify before saving.
+book = Book(title="Clean Code", author=author, price=29.99, pages=431,
+            published=date(2008, 8, 1))
+# DB not touched yet — book.id is None
+book.save()   # INSERT runs here; book.id is now set
+print(book.id)  # e.g. 1
+
+
+# ── Method 2: .create() ──────────────────────────────────────────────────────
+# Single step — immediately writes to DB (calls .save() internally).
+# Returns the saved instance.
+book2 = Book.objects.create(
+    title="The Pragmatic Programmer",
+    author=author,
+    price=39.99,
+    pages=352,
+    published=date(2019, 9, 13),
+)
+# book2.id is available immediately
+
+
+# ── Method 3: get_or_create() ────────────────────────────────────────────────
+# Atomic: tries GET first; if not found, CREATEs.
+# Returns (instance, created_bool).
+# 'defaults' are ONLY applied when creating — not used in the lookup.
+book3, created = Book.objects.get_or_create(
+    title="Clean Code",          # lookup fields
+    defaults={                   # only applied if creating a new record
+        'author': author,
+        'price': 29.99,
+        'pages': 431,
+        'published': date(2008, 8, 1),
+    }
+)
+print(created)  # False if found, True if created
+
+
+# ── Method 4: update_or_create() ─────────────────────────────────────────────
+# Like get_or_create but always applies 'defaults' (creates OR updates).
+book4, created = Book.objects.update_or_create(
+    title="Clean Code",          # lookup
+    defaults={'price': 34.99},   # applied whether creating or updating
+)
+# If book exists → price is updated to 34.99
+# If not → new book is created with price=34.99
+
+
+# ── Method 5: bulk_create() ──────────────────────────────────────────────────
+# Insert many rows in a SINGLE SQL statement. Vastly faster than a loop.
+new_books = [
+    Book(title="Book A", author=author, price=10, pages=100, published=date(2024,1,1)),
+    Book(title="Book B", author=author, price=20, pages=200, published=date(2024,1,1)),
+    Book(title="Book C", author=author, price=30, pages=300, published=date(2024,1,1)),
+]
+Book.objects.bulk_create(new_books)
+# SQL: INSERT INTO book (title, author_id, price, pages, published) VALUES (...), (...), (...)
+
+# ignore_conflicts: silently skip rows that violate unique constraints
+Book.objects.bulk_create(new_books, ignore_conflicts=True)
+
+# update_conflicts (Django 4.1+, PostgreSQL): upsert behaviour
+Book.objects.bulk_create(
+    new_books,
+    update_conflicts=True,
+    update_fields=['price'],        # fields to update on conflict
+    unique_fields=['title'],        # which fields define the conflict
+)</code></pre>
+    </div>
+
+    <div class="interview-tip">
+      <div class="tip-header">⚡ Interview Tip</div>
+      <p><strong>Q: Why use bulk_create instead of looping with .save()?</strong></p>
+      <p><code>bulk_create()</code> issues a <strong>single INSERT</strong> with multiple value tuples. A loop of <code>.save()</code> issues N separate INSERT queries. For 1,000 objects: 1 query vs 1,000 queries. The performance difference is enormous, especially with network latency to the DB.</p>
+      <p>The trade-offs to know: <code>bulk_create()</code> does <strong>not</strong> call <code>.save()</code>, does <strong>not</strong> trigger <code>pre_save</code>/<code>post_save</code> signals, and on MySQL/SQLite does not return auto-generated PKs. If you need signals or custom <code>save()</code> logic, use a loop. If you need raw throughput, use bulk_create.</p>
+    </div>
+  </section>
+
+  <!-- SECTION 3: READING -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">3</span>Reading Objects</h2>
+    <div class="code-block">
+      <div class="code-label"><span>Python — reading records</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python"># ── .all() ───────────────────────────────────────────────────────────────────
+# Returns a QuerySet of ALL rows. Lazy — no SQL until evaluated.
+all_books = Book.objects.all()
+
+
+# ── .get() ───────────────────────────────────────────────────────────────────
+# Expects exactly ONE result. Raises exceptions if not:
+#   Book.DoesNotExist      — if no match
+#   Book.MultipleObjectsReturned — if more than one match
+book = Book.objects.get(id=1)
+book = Book.objects.get(title="Clean Code")  # risky if title isn't unique!
+
+# Safe pattern — catch exceptions explicitly:
+try:
+    book = Book.objects.get(title="Clean Code")
+except Book.DoesNotExist:
+    book = None
+except Book.MultipleObjectsReturned:
+    book = Book.objects.filter(title="Clean Code").first()
+
+
+# ── .filter() ────────────────────────────────────────────────────────────────
+# Returns a QuerySet. NEVER raises an exception (empty QS is fine).
+active_books = Book.objects.filter(is_active=True)
+cheap_books  = Book.objects.filter(price__lt=20)
+
+# Multiple kwargs = AND
+filtered = Book.objects.filter(is_active=True, price__lt=30)
+
+# Chaining .filter() also = AND (same SQL result for FK/plain fields)
+filtered = Book.objects.filter(is_active=True).filter(price__lt=30)
+
+
+# ── .exclude() ───────────────────────────────────────────────────────────────
+# Inverse of filter — excludes rows matching the condition.
+non_active = Book.objects.exclude(is_active=True)   # WHERE NOT is_active=1
+expensive   = Book.objects.exclude(price__lt=20)    # WHERE NOT price < 20
+
+
+# ── .first() and .last() ─────────────────────────────────────────────────────
+# Returns None if QuerySet is empty (unlike .get() which raises).
+# Respects current ordering (Meta.ordering or .order_by()).
+cheapest = Book.objects.order_by('price').first()
+priciest = Book.objects.order_by('price').last()
+newest   = Book.objects.order_by('-published').first()
+
+
+# ── .exists() ────────────────────────────────────────────────────────────────
+# Most efficient way to check for any matching rows.
+# Runs: SELECT 1 FROM book WHERE ... LIMIT 1
+has_cheap = Book.objects.filter(price__lt=10).exists()
+if not Book.objects.filter(author=author).exists():
+    print("Author has no books yet")
+
+
+# ── .count() ─────────────────────────────────────────────────────────────────
+# Runs SELECT COUNT(*) — returns int, zero rows transferred.
+total = Book.objects.count()
+active_count = Book.objects.filter(is_active=True).count()
+
+
+# ── Ordering ─────────────────────────────────────────────────────────────────
+books_asc   = Book.objects.order_by('price')             # ASC
+books_desc  = Book.objects.order_by('-price')            # DESC
+multi       = Book.objects.order_by('author__name', '-price')  # FK traversal + multi-field
+
+
+# ── Slicing (LIMIT / OFFSET) ─────────────────────────────────────────────────
+first_10  = Book.objects.all()[:10]     # SELECT ... LIMIT 10
+page_2    = Book.objects.all()[10:20]   # SELECT ... LIMIT 10 OFFSET 10
+third_row = Book.objects.all()[2]       # SELECT ... LIMIT 1 OFFSET 2
+
+# NEGATIVE indexing is NOT supported on QuerySets
+# Book.objects.all()[-1]  →  AssertionError — use .last() instead</code></pre>
+    </div>
+
+    <div class="interview-tip">
+      <div class="tip-header">⚡ Interview Tip</div>
+      <p><strong>Q: What is the difference between .get() and .filter().first()?</strong></p>
+      <p><code>.get()</code> raises <code>DoesNotExist</code> if no match and <code>MultipleObjectsReturned</code> if more than one. Use it when you <em>expect</em> exactly one result — the exception tells you when something is wrong (e.g., duplicate data you didn't expect).</p>
+      <p><code>.filter().first()</code> returns <code>None</code> if empty, and silently returns the first row if multiple match. Use it when 0 or 1 result is acceptable. Avoid using it as a lazy substitute for <code>.get()</code> on unique fields — you'll silently mask duplicate data bugs.</p>
+    </div>
+
+    <div class="interview-tip">
+      <div class="tip-header">⚡ Interview Tip</div>
+      <p><strong>Q: What's wrong with Book.objects.all() if you only need the count?</strong></p>
+      <p>It fetches every single row from the database into Python memory — all columns, all rows, each instantiated as a Python object. For a large table this could be hundreds of megabytes. Use <code>Book.objects.count()</code> instead. It runs <code>SELECT COUNT(*)</code> and returns a plain integer. No rows transferred, no objects created.</p>
+    </div>
+  </section>
+
+  <!-- SECTION 4: UPDATING -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">4</span>Updating Objects</h2>
+    <div class="code-block">
+      <div class="code-label"><span>Python — update methods</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python">from django.db.models import F
+
+# ── Method 1: instance.save() ────────────────────────────────────────────────
+# Fetch the object, modify it, save it back.
+# Triggers pre_save/post_save signals. Updates auto_now fields.
+book = Book.objects.get(id=1)
+book.price = 39.99
+book.save()
+# SQL: UPDATE book SET title=..., author_id=..., price=39.99, pages=..., ... WHERE id=1
+# Problem: ALL fields are included in UPDATE, even unchanged ones!
+
+# Better: restrict to only the changed columns
+book.price = 39.99
+book.save(update_fields=['price'])
+# SQL: UPDATE book SET price=39.99 WHERE id=1  ← much leaner
+
+
+# ── Method 2: QuerySet.update() ──────────────────────────────────────────────
+# Updates directly in the DB. NO Python objects loaded. NO .save() called.
+# Does NOT trigger pre_save/post_save signals.
+# Does NOT update auto_now fields (DateTimeField with auto_now=True).
+count = Book.objects.filter(is_active=False).update(is_active=True)
+print(f"Reactivated {count} books")
+# SQL: UPDATE book SET is_active=1 WHERE is_active=0
+
+# Multiple fields at once:
+Book.objects.filter(price__lt=5).update(price=5, is_active=False)
+
+# Use F() to update relative to the current DB value (avoids race conditions):
+Book.objects.filter(is_active=True).update(price=F('price') * 1.10)  # 10% price rise
+
+
+# ── Method 3: update_or_create() ─────────────────────────────────────────────
+book, created = Book.objects.update_or_create(
+    title="Clean Code",
+    defaults={'price': 34.99},
+)</code></pre>
+    </div>
+
+    <table class="field-table">
+      <thead><tr><th>Method</th><th>SQL issued</th><th>Signals fire?</th><th>auto_now updated?</th><th>Best for</th></tr></thead>
+      <tbody>
+        <tr><td>instance.save()</td><td>UPDATE (all columns)</td><td>Yes</td><td>Yes</td><td>Single object, need signals/validation</td></tr>
+        <tr><td>instance.save(update_fields=)</td><td>UPDATE (named columns only)</td><td>Yes</td><td>Only if listed</td><td>Single object, performance matters</td></tr>
+        <tr><td>QuerySet.update()</td><td>Single bulk UPDATE</td><td>No</td><td>No</td><td>Many rows, no signals needed</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <strong>Common bug:</strong> Using <code>QuerySet.update()</code> when you have an <code>updated_at = DateTimeField(auto_now=True)</code> field. The update won't touch <code>updated_at</code> because it bypasses <code>.save()</code>. You must explicitly pass <code>updated_at=timezone.now()</code> in the update call if you want it changed.
+    </div>
+  </section>
+
+  <!-- SECTION 5: DELETING -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">5</span>Deleting Objects</h2>
+    <div class="code-block">
+      <div class="code-label"><span>Python — delete methods</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python"># ── Instance delete ──────────────────────────────────────────────────────────
+book = Book.objects.get(id=1)
+book.delete()
+# SQL: DELETE FROM book WHERE id=1
+# Returns: (1, {'myapp.Book': 1})
+
+
+# ── QuerySet delete ──────────────────────────────────────────────────────────
+result = Book.objects.filter(is_active=False).delete()
+# Returns: (count, {model_label: count, ...})
+deleted_count, breakdown = result
+print(f"Deleted {deleted_count} books")
+print(breakdown)  # {'myapp.Book': 5}
+
+
+# ── Cascade awareness ─────────────────────────────────────────────────────────
+# If Review has ForeignKey(Book, on_delete=CASCADE), deleting a Book
+# also deletes all its Reviews. The breakdown shows all cascaded deletions.
+deleted_count, breakdown = author.delete()
+# e.g.: (8, {'myapp.Author': 1, 'myapp.Book': 7})
+# If books have reviews: (31, {'myapp.Author': 1, 'myapp.Book': 7, 'myapp.Review': 23})</code></pre>
+    </div>
+
+    <div class="callout warn">
+      <strong>Important:</strong> <code>QuerySet.delete()</code> does <em>not</em> call each instance's <code>.delete()</code> method. It goes straight to SQL. Custom <code>delete()</code> logic and <code>pre_delete</code>/<code>post_delete</code> signals will <strong>not</strong> fire for bulk deletes. To trigger signals for each row you must loop: <code>for obj in qs: obj.delete()</code> — much slower but signal-safe.
+    </div>
+  </section>
+
+  <!-- SECTION 6: VALUES -->
+  <section class="section">
+    <h2 class="section-title"><span class="section-num">6</span>values() and values_list()</h2>
+    <p>When you only need specific columns and don't need full model instances, these methods return lightweight dictionaries or tuples — less memory, less overhead.</p>
+    <div class="code-block">
+      <div class="code-label"><span>Python — values() and values_list()</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-python"># ── .values() — returns QuerySet of dicts ────────────────────────────────────
+Book.objects.values('title', 'price')
+# [{'title': 'Clean Code', 'price': Decimal('29.99')}, ...]
+
+# FK traversal works:
+Book.objects.values('title', 'author_id', 'author__name')
+# [{'title': 'Clean Code', 'author_id': 1, 'author__name': 'Robert Martin'}, ...]
+
+
+# ── .values_list() — returns QuerySet of tuples ───────────────────────────────
+Book.objects.values_list('title', 'price')
+# [('Clean Code', Decimal('29.99')), ('Pragmatic Programmer', Decimal('39.99'))]
+
+
+# ── flat=True — single-value list ─────────────────────────────────────────────
+# Only valid when specifying ONE field.
+titles = Book.objects.values_list('title', flat=True)
+# <QuerySet ['Clean Code', 'The Pragmatic Programmer', ...]>
+
+# Common pattern: get a set of IDs for use in subqueries
+active_author_ids = Author.objects.filter(
+    books__is_active=True
+).values_list('id', flat=True)
+
+Book.objects.filter(author_id__in=active_author_ids)</code></pre>
+    </div>
+
+    <div class="interview-tip">
+      <div class="tip-header">⚡ Interview Tip</div>
+      <p><strong>Q: When does a QuerySet get evaluated (full list)?</strong></p>
+      <p>Evaluation (database hit) occurs when you: <strong>iterate</strong> over it (<code>for x in qs</code>), call <strong>list(qs)</strong>, <strong>bool(qs)</strong>, or <strong>len(qs)</strong>, <strong>slice</strong> it (<code>qs[0:10]</code> or <code>qs[2]</code>), call <strong>repr(qs)</strong> (the Django shell does this automatically), or call terminal methods: <code>.get()</code>, <code>.count()</code>, <code>.exists()</code>, <code>.first()</code>, <code>.last()</code>, <code>.aggregate()</code>, <code>.update()</code>, or <code>.delete()</code>. Once evaluated, the QuerySet caches the results internally — re-iterating the <em>same object</em> won't hit the DB again.</p>
+    </div>
+  </section>
+
+  <!-- EXERCISE -->
+  <div class="exercise">
+    <details>
+      <summary>
+        <span class="summary-icon">📝</span>
+        Exercise: CRUD operations end-to-end
+      </summary>
+      <div class="details-body">
+        <p style="color: var(--muted); margin-bottom: 16px;">Using the Author and Book models from today's setup, write code for each task:</p>
+        <ol>
+          <li>Create 3 authors and 5 books — at least 2 books per author (use any creation method)</li>
+          <li>Get a specific book by title in a way that returns None if not found (no exception)</li>
+          <li>Update all books with price &lt; 15 to have price = 15 using a single SQL query</li>
+          <li>Delete all inactive books and print exactly how many were deleted</li>
+          <li>Get all book titles as a plain Python list (not a QuerySet)</li>
+        </ol>
+
+        <details class="solution-toggle">
+          <summary>Show Solution</summary>
+          <div class="code-block" style="margin-top: 14px;">
+            <div class="code-label"><span>Python — Solution</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code class="language-python">from datetime import date
+from myapp.models import Author, Book
+
+# 1. Create authors and books
+alice = Author.objects.create(name="Alice Smith",  email="alice@example.com")
+bob   = Author.objects.create(name="Bob Jones",   email="bob@example.com")
+carol = Author.objects.create(name="Carol White",  email="carol@example.com")
+
+Book.objects.bulk_create([
+    Book(title="Python Tricks",    author=alice, price=29, pages=300, published=date(2021,1,1)),
+    Book(title="Fluent Python",    author=alice, price=45, pages=790, published=date(2022,3,1)),
+    Book(title="Two Scoops",       author=bob,   price=12, pages=480, published=date(2020,6,1)),
+    Book(title="Django Unleashed", author=bob,   price=8,  pages=500, published=date(2019,1,1)),
+    Book(title="High Performance", author=carol, price=55, pages=250, published=date(2023,9,1)),
+])
+
+# 2. Get book safely (None if not found, no exception)
+book = Book.objects.filter(title="Fluent Python").first()
+if book:
+    print(f"Found: {book.title}")
+else:
+    print("Not found")
+
+# 3. Update price < 15 to 15 (single SQL UPDATE)
+updated_count = Book.objects.filter(price__lt=15).update(price=15)
+print(f"Updated {updated_count} books to minimum price of 15")
+
+# 4. Delete inactive books, print count
+deleted_count, _ = Book.objects.filter(is_active=False).delete()
+print(f"Deleted {deleted_count} inactive books")
+
+# 5. All titles as a flat Python list
+titles = list(Book.objects.values_list('title', flat=True))
+print(titles)
+# ['Python Tricks', 'Fluent Python', 'Two Scoops', 'Django Unleashed', 'High Performance']</code></pre>
+          </div>
+        </details>
+      </div>
+    </details>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h3>Quick Recap — Day 2</h3>
+    <ul>
+      <li><strong>QuerySets are lazy</strong> — SQL only runs at evaluation: iteration, list(), count(), exists(), first(), get(), slicing, etc.</li>
+      <li>Use <strong>bulk_create()</strong> for many inserts — one SQL statement vs N separate INSERTs.</li>
+      <li><strong>.get()</strong> expects exactly one result (raises on 0 or 2+); <strong>.filter().first()</strong> returns None if empty.</li>
+      <li><strong>QuerySet.update()</strong> is a single fast SQL UPDATE but skips signals and does not trigger auto_now.</li>
+      <li>Use <strong>.count()</strong> and <strong>.exists()</strong> instead of fetching all rows to check presence or quantity.</li>
+    </ul>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day1.html" class="btn-nav">← Day 1: Models</a>
+    <a href="syllabus.html" class="btn-nav">📚 Syllabus</a>
+    <a href="day3.html" class="btn-nav">Day 3: Field Lookups →</a>
+  </div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+hljs.highlightAll();
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>

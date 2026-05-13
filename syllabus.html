@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Django ORM Mastery — 14-Day Course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#252a3d;--border:#2e3350;--accent:#818cf8;--accent-dim:#3730a3;--green:#4ade80;--amber:#fbbf24;--red:#f87171;--muted:#64748b;--text:#e2e8f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;line-height:1.75;font-size:16px;}
+
+nav{position:sticky;top:0;background:rgba(15,17,23,0.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:.75rem 2rem;display:flex;align-items:center;justify-content:space-between;z-index:100;}
+.nav-brand{font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:700;text-decoration:none;font-size:.9rem;}
+.nav-links{display:flex;gap:.75rem;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.85rem;padding:.35rem .75rem;border-radius:6px;border:1px solid var(--border);transition:all .2s;}
+.nav-links a:hover{color:var(--text);border-color:var(--accent);}
+
+.hero{background:linear-gradient(160deg,#0f1117 0%,#1a1d27 50%,#1c1535 100%);border-bottom:1px solid var(--border);padding:5rem 2rem 4rem;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(129,140,248,0.12),transparent);pointer-events:none;}
+.hero-eyebrow{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--accent);border:1px solid var(--accent-dim);padding:.25rem .9rem;border-radius:20px;margin-bottom:1.5rem;background:rgba(55,48,163,0.2);}
+.hero h1{font-size:clamp(2.2rem,5vw,3.5rem);font-weight:700;line-height:1.15;margin-bottom:1.25rem;background:linear-gradient(135deg,#e2e8f0 30%,#818cf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-subtitle{color:var(--muted);font-size:1.05rem;max-width:640px;margin:0 auto 2.5rem;line-height:1.7;}
+.hero-meta{display:flex;gap:2.5rem;justify-content:center;flex-wrap:wrap;}
+.hero-stat{text-align:center;}
+.hero-stat .num{font-family:'JetBrains Mono',monospace;font-size:1.75rem;font-weight:700;color:var(--accent);}
+.hero-stat .lbl{font-size:.8rem;color:var(--muted);margin-top:.1rem;}
+
+.container{max-width:1100px;margin:0 auto;padding:3.5rem 2rem;}
+.section-heading{font-size:1.4rem;font-weight:700;margin-bottom:.4rem;}
+.section-sub{color:var(--muted);font-size:.95rem;margin-bottom:2rem;}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.25rem;margin-bottom:4rem;}
+.step-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;position:relative;}
+.step-num{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.75rem;}
+.step-card h3{font-size:1rem;font-weight:600;margin-bottom:.5rem;}
+.step-card p{font-size:.875rem;color:var(--muted);line-height:1.65;}
+.step-card code{font-family:'JetBrains Mono',monospace;background:var(--surface2);padding:.1em .35em;border-radius:3px;font-size:.82em;color:#c7d2fe;}
+
+.days-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;}
+.day-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,border-color .25s,box-shadow .25s;}
+.day-card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 40px rgba(129,140,248,0.12);}
+.card-bar{height:3px;background:linear-gradient(90deg,var(--accent-dim),var(--accent));}
+.card-body{padding:1.25rem 1.25rem 1.5rem;flex:1;display:flex;flex-direction:column;}
+.card-badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--accent);background:rgba(55,48,163,0.25);border:1px solid var(--accent-dim);padding:.15rem .6rem;border-radius:20px;margin-bottom:.7rem;}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:.75rem;color:var(--text);}
+.card-bullets{list-style:none;padding:0;margin:0 0 1.25rem;flex:1;}
+.card-bullets li{font-size:.8rem;color:var(--muted);padding:.22rem 0 .22rem 1.2rem;position:relative;line-height:1.5;}
+.card-bullets li::before{content:'·';position:absolute;left:.2rem;color:var(--accent);font-size:1.1rem;line-height:1.1;}
+.card-link{display:inline-flex;align-items:center;gap:.35rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--accent);text-decoration:none;border:1px solid var(--accent-dim);padding:.35rem .85rem;border-radius:6px;background:rgba(55,48,163,0.15);transition:all .2s;align-self:flex-start;margin-top:auto;}
+.card-link:hover{background:var(--accent-dim);color:#fff;border-color:var(--accent);}
+.card-link.soon{color:var(--muted);border-color:var(--border);background:transparent;cursor:default;pointer-events:none;}
+
+footer{border-top:1px solid var(--border);padding:2.5rem 2rem;text-align:center;color:var(--muted);font-size:.875rem;}
+footer span{color:var(--accent);font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="syllabus.html" class="nav-brand">django-orm-mastery/</a>
+  <div class="nav-links">
+    <a href="day1.html">Start Day 1 →</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">14-Day Intensive Course</div>
+  <h1>Django ORM Mastery</h1>
+  <p class="hero-subtitle">From raw models to performance-tuned queries — a 14-day intensive for developers who already know Django but want to rebuild their ORM fundamentals.</p>
+  <div class="hero-meta">
+    <div class="hero-stat"><div class="num">14</div><div class="lbl">Days</div></div>
+    <div class="hero-stat"><div class="num">100+</div><div class="lbl">Code Examples</div></div>
+    <div class="hero-stat"><div class="num">30+</div><div class="lbl">Exercises</div></div>
+    <div class="hero-stat"><div class="num">30</div><div class="lbl">Interview Q&amp;As</div></div>
+  </div>
+</div>
+
+<div class="container">
+  <h2 class="section-heading">How to use this course</h2>
+  <p class="section-sub">Three steps — no setup required except a working Django project.</p>
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">Step 01</div>
+      <h3>Open in browser</h3>
+      <p>These are self-contained HTML files. Open any day directly in your browser — no server, no build step, no npm install.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 02</div>
+      <h3>Read theory, run examples</h3>
+      <p>Read each section carefully, then paste code into a Django shell (<code>python manage.py shell</code>) and observe the generated SQL with <code>django.db.connection.queries</code>.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 03</div>
+      <h3>Do the exercises</h3>
+      <p>Each day has 2–3 exercises. Work them out before expanding the solution. Muscle memory only comes from writing the queries yourself.</p>
+    </div>
+  </div>
+
+  <h2 class="section-heading">Course Curriculum</h2>
+  <p class="section-sub">14 focused days, each building on the last.</p>
+  <div class="days-grid">
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 01</span>
+        <div class="card-title">Models &amp; Fields</div>
+        <ul class="card-bullets">
+          <li>Field types: CharField, DecimalField, JSONField &amp; more</li>
+          <li>Field options: null, blank, unique, choices, db_index</li>
+          <li>Meta class: ordering, db_table, indexes, constraints</li>
+          <li>DB-level constraints with CheckConstraint</li>
+          <li>Migrations: makemigrations, migrate, sqlmigrate</li>
+        </ul>
+        <a href="day1.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 02</span>
+        <div class="card-title">QuerySet Basics &amp; CRUD</div>
+        <ul class="card-bullets">
+          <li>.create(), get_or_create(), bulk_create()</li>
+          <li>.get(), .filter(), .exclude(), .first(), .last()</li>
+          <li>.update(), save(update_fields=[...]), update_or_create()</li>
+          <li>.delete() on queryset vs instance</li>
+          <li>QuerySet laziness — when does the DB hit happen?</li>
+        </ul>
+        <a href="day2.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 03</span>
+        <div class="card-title">Field Lookups</div>
+        <ul class="card-bullets">
+          <li>__exact, __icontains, __startswith, __regex</li>
+          <li>__gt, __gte, __lt, __lte, __range</li>
+          <li>__in with list and with queryset (subquery)</li>
+          <li>__isnull, date/year/month/week_day lookups</li>
+          <li>JSONField lookups: has_key, contains, contained_by</li>
+        </ul>
+        <a href="day3.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 04</span>
+        <div class="card-title">Q Objects &amp; F Expressions</div>
+        <ul class="card-bullets">
+          <li>Q() for OR, AND, NOT queries</li>
+          <li>Combining Q objects with &amp;, |, ~ operators</li>
+          <li>F() for cross-field comparisons without Python</li>
+          <li>Arithmetic with F(): price * F('tax_rate')</li>
+          <li>Conditional updates using F expressions</li>
+        </ul>
+        <a href="day4.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 05</span>
+        <div class="card-title">ForeignKey &amp; OneToOne</div>
+        <ul class="card-bullets">
+          <li>on_delete: CASCADE, PROTECT, SET_NULL, SET_DEFAULT</li>
+          <li>related_name for reverse access</li>
+          <li>Forward traversal: post.author.username</li>
+          <li>Reverse traversal: user.posts.all()</li>
+          <li>OneToOneField vs ForeignKey use cases</li>
+        </ul>
+        <a href="day5.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 06</span>
+        <div class="card-title">ManyToMany &amp; Through Models</div>
+        <ul class="card-bullets">
+          <li>.add(), .remove(), .set(), .clear()</li>
+          <li>Custom through model with extra fields</li>
+          <li>Filtering across M2M relationships</li>
+          <li>Symmetric vs asymmetric M2M</li>
+          <li>through_defaults for adding with extra data</li>
+        </ul>
+        <a href="day6.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 07</span>
+        <div class="card-title">Aggregations &amp; Annotations</div>
+        <ul class="card-bullets">
+          <li>aggregate() for whole-queryset stats</li>
+          <li>annotate() for per-row computed values</li>
+          <li>Count, Sum, Avg, Min, Max, StdDev</li>
+          <li>Grouping with .values() + annotate()</li>
+          <li>Filtering on annotations with having-like queries</li>
+        </ul>
+        <a href="day7.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 08</span>
+        <div class="card-title">select_related &amp; prefetch_related</div>
+        <ul class="card-bullets">
+          <li>The N+1 problem explained with real SQL</li>
+          <li>select_related() — SQL JOINs for FK/O2O</li>
+          <li>prefetch_related() — separate query + Python join</li>
+          <li>Prefetch() objects for custom querysets</li>
+          <li>When to use which — decision guide</li>
+        </ul>
+        <a href="day8.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 09</span>
+        <div class="card-title">Custom Managers &amp; QuerySets</div>
+        <ul class="card-bullets">
+          <li>Subclassing Manager to add custom methods</li>
+          <li>Custom QuerySet with chainable methods</li>
+          <li>.as_manager() shortcut pattern</li>
+          <li>get_queryset() override for global filters</li>
+          <li>Multiple managers on one model</li>
+        </ul>
+        <a href="day9.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 10</span>
+        <div class="card-title">Subqueries, Exists &amp; OuterRef</div>
+        <ul class="card-bullets">
+          <li>Subquery() expression for scalar subqueries</li>
+          <li>OuterRef() to reference outer query fields</li>
+          <li>Exists() for efficient existence checks</li>
+          <li>Correlated subqueries vs JOINs</li>
+          <li>Annotating with latest related object value</li>
+        </ul>
+        <a href="day10.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 11</span>
+        <div class="card-title">Transactions &amp; Bulk Operations</div>
+        <ul class="card-bullets">
+          <li>atomic() context manager and decorator</li>
+          <li>select_for_update() for row-level locking</li>
+          <li>bulk_create() and bulk_update()</li>
+          <li>Savepoints and nested transactions</li>
+          <li>ATOMIC_REQUESTS setting</li>
+        </ul>
+        <a href="day11.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 12</span>
+        <div class="card-title">Advanced Expressions</div>
+        <ul class="card-bullets">
+          <li>Case/When for conditional expressions</li>
+          <li>Coalesce() for null-fallback values</li>
+          <li>Cast() for type conversions in queries</li>
+          <li>Concat() and string functions</li>
+          <li>Window function basics with Over()</li>
+        </ul>
+        <a href="day12.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 13</span>
+        <div class="card-title">Performance &amp; Optimization</div>
+        <ul class="card-bullets">
+          <li>only() and defer() to limit column fetches</li>
+          <li>values() and values_list() for flat data</li>
+          <li>queryset.explain() to read query plans</li>
+          <li>Index strategies: composite, partial, covering</li>
+          <li>django-debug-toolbar workflow</li>
+        </ul>
+        <a href="day13.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="card-bar"></div>
+      <div class="card-body">
+        <span class="card-badge">Day 14</span>
+        <div class="card-title">Interview Gauntlet</div>
+        <ul class="card-bullets">
+          <li>30 real interview questions with deep answers</li>
+          <li>QuerySet internals &amp; SQL generation</li>
+          <li>Performance gotchas &amp; N+1 scenarios</li>
+          <li>Transaction isolation &amp; locking traps</li>
+          <li>Advanced expression edge cases</li>
+        </ul>
+        <a href="day14.html" class="card-link">Start →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <p>Built for Django developers who want their basics back.&nbsp;&nbsp;·&nbsp;&nbsp;<span>django-orm-mastery</span></p>
+</footer>
+
+</body>
+</html>

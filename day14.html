@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 14 — Interview Gauntlet | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#818cf8; --accent-dim:#3730a3;
+    --amber:#f59e0b; --amber-bg:#1c1507; --amber-border:#78350f;
+    --red:#f87171; --red-bg:#1c0707; --red-border:#7f1d1d;
+    --blue:#60a5fa; --blue-bg:#070f1c; --blue-border:#1e3a5f;
+    --green:#4ade80; --green-bg:#062014; --green-border:#14532d;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.7; }
+  nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a { color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+  main { max-width: 900px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; color: var(--text); margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+  .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .code-wrap { position: relative; margin: 1.25rem 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .code-wrap pre { margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto; background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; line-height: 1.65; }
+  .copy-btn { position: absolute; top: 0.6rem; right: 0.6rem; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10; }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+  code:not(pre code) { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px; }
+
+  .qa { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1.25rem 0; overflow: hidden; }
+  .qa-question { padding: 1.1rem 1.4rem; display: flex; gap: 0.9rem; align-items: flex-start; }
+  .qa-num { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent); background: var(--surface2); border: 1px solid var(--accent-dim); padding: 0.18rem 0.55rem; border-radius: 4px; flex-shrink: 0; min-width: 2.5rem; text-align: center; }
+  .qa-text { font-weight: 600; font-size: 1rem; color: var(--text); }
+  .qa-answer { padding: 0 1.4rem 1.3rem 4.4rem; color: var(--text); font-size: 0.95rem; }
+  .qa-answer p { margin-bottom: 0.8rem; color: var(--text); }
+  .qa-answer .code-wrap { margin: 0.8rem 0; }
+  .qa-answer .code-wrap pre { font-size: 0.83rem; }
+
+  .topic-bar { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; padding: 0.15rem 0.55rem; border-radius: 4px; margin-bottom: 0.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
+  .topic-bar.fundamentals { background: rgba(96, 165, 250, 0.15); color: var(--blue); border: 1px solid var(--blue-border); }
+  .topic-bar.queryset    { background: rgba(129, 140, 248, 0.15); color: var(--accent); border: 1px solid var(--accent-dim); }
+  .topic-bar.performance { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid var(--amber-border); }
+  .topic-bar.gotcha      { background: rgba(248, 113, 113, 0.15); color: var(--red); border: 1px solid var(--red-border); }
+  .topic-bar.transaction { background: rgba(74, 222, 128, 0.15); color: var(--green); border: 1px solid var(--green-border); }
+
+  .end-card { background: linear-gradient(160deg, #1a1d27, #22263a); border: 1px solid var(--accent-dim); border-radius: 12px; padding: 2rem; margin-top: 3rem; text-align: center; }
+  .end-card h2 { margin-top: 0; padding-bottom: 0; border-bottom: none; color: var(--accent); }
+  .end-card p { color: var(--muted); max-width: 540px; margin: 0.5rem auto; }
+  .end-link { display: inline-block; margin-top: 1.25rem; padding: 0.65rem 1.5rem; border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; transition: all 0.15s; }
+  .end-link:hover { background: var(--accent); color: var(--bg); }
+
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; } main { padding: 1.5rem 1rem 4rem; }
+    .qa-question { flex-direction: column; gap: 0.5rem; }
+    .qa-answer { padding-left: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 14 of 14</span>
+  <div class="nav-links">
+    <a href="day13.html">← Day 13</a>
+    <a href="syllabus.html">Syllabus</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Interview Gauntlet</h1>
+  <p class="subtitle">30 real interview questions covering the entire ORM. Read the question, answer it out loud, then check yours against the model answer below.</p>
+
+  <div class="objectives">
+    <h3>How to use this</h3>
+    <ul>
+      <li>Cover the answer with your hand. Try to give a 30–60 second spoken response.</li>
+      <li>Compare. Note any details you missed — those are the ones to revisit.</li>
+      <li>For practical questions, write the queryset yourself before reading the code.</li>
+      <li>Don't memorize — internalize the <em>reason</em> behind each answer.</li>
+    </ul>
+  </div>
+
+  <!-- ============================ FUNDAMENTALS ============================ -->
+  <h2>Models &amp; Fields</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q01</div>
+      <div><span class="topic-bar fundamentals">Fundamentals</span><div class="qa-text">What's the difference between <code>null=True</code> and <code>blank=True</code> on a field?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>null=True</code> is a <strong>database</strong> setting — it tells the DB to allow NULL in this column. <code>blank=True</code> is a <strong>form/validation</strong> setting — it tells Django's ModelForm/admin that the field can be left empty. Strings (CharField, TextField) usually use <code>blank=True</code> alone, storing <code>''</code> for empty values so you have only one sentinel for "no value". For other types (Integer, Date, FK) you typically pair them.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q02</div>
+      <div><span class="topic-bar fundamentals">Fundamentals</span><div class="qa-text">When should you choose <code>OneToOneField</code> over <code>ForeignKey(unique=True)</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Both produce the same DB-level constraint. The difference is the API on the reverse side: <code>OneToOneField</code> makes <code>user.profile</code> return a single instance (or raise <code>DoesNotExist</code>), while a unique ForeignKey gives you <code>user.profile_set.first()</code> — a manager. <code>OneToOneField</code> documents the 1:1 intent and yields cleaner code; <code>FK(unique=True)</code> is rare and usually a mistake.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q03</div>
+      <div><span class="topic-bar fundamentals">Fundamentals</span><div class="qa-text">Explain the <code>on_delete</code> options.</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>CASCADE</code> deletes child rows when the parent is deleted. <code>PROTECT</code> blocks deletion of the parent if children exist (raises <code>ProtectedError</code>). <code>SET_NULL</code> sets the FK to NULL (requires <code>null=True</code>). <code>SET_DEFAULT</code> sets it to the field default. <code>SET(value_or_callable)</code> sets it to a custom value. <code>DO_NOTHING</code> leaves the FK pointing nowhere — you must handle integrity yourself (rare; only useful with deferrable DB constraints).</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q04</div>
+      <div><span class="topic-bar fundamentals">Fundamentals</span><div class="qa-text">What's the difference between <code>UniqueConstraint</code> and <code>unique_together</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>unique_together</code> is the older syntax; <code>UniqueConstraint</code> (in <code>Meta.constraints</code>) is the modern replacement. <code>UniqueConstraint</code> supports conditions (<code>condition=Q(is_active=True)</code>) for partial unique indexes on PostgreSQL, expressions like <code>Lower('email')</code>, and includes / opclasses. New code should always use <code>UniqueConstraint</code>; the old keyword is functionally a subset.</p>
+    </div>
+  </div>
+
+  <!-- ============================ QUERYSETS ============================ -->
+  <h2>QuerySets &amp; CRUD</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q05</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">When does a QuerySet actually hit the database?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>QuerySets are lazy. They execute when they're <em>evaluated</em>: iteration (<code>for x in qs</code>), slicing with a step or beyond what's cached, <code>list(qs)</code>, <code>bool(qs)</code>, <code>len(qs)</code>, calling <code>.count()</code>/<code>.exists()</code>/<code>.aggregate()</code>/<code>.get()</code>/<code>.first()</code>/<code>.last()</code>, or pickling. Calling <code>.filter()</code>, <code>.exclude()</code>, <code>.order_by()</code>, <code>.annotate()</code>, <code>.values()</code> just builds a new QuerySet without hitting the DB.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q06</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">What's the difference between <code>get_or_create</code> and <code>update_or_create</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>get_or_create(defaults={...}, **lookup)</code> returns the existing row matching <code>lookup</code> (ignoring <code>defaults</code>) or creates a new one with both <code>lookup</code> and <code>defaults</code>. <code>update_or_create</code> additionally <em>updates</em> the existing row with <code>defaults</code>. Both return <code>(instance, created)</code>. Caveat: both rely on a unique-or-indexed lookup to avoid races. Under concurrency, two requests can race past the SELECT and both try to INSERT — wrap in a transaction or rely on a unique constraint to deduplicate.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q07</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">Why is <code>save(update_fields=[...])</code> usually better than a plain <code>save()</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>A plain <code>save()</code> writes <em>every</em> column on the model, even ones you didn't change. That makes the UPDATE wider, can clobber concurrent writes from other code paths, and bypasses any partial indexes that would otherwise help. <code>update_fields=['name']</code> writes only those columns — narrower SQL, less locking, fewer accidental overwrites. The downside: it skips <code>pre_save</code>/<code>post_save</code> logic for the excluded fields, so be careful with side-effect-laden saves.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q08</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">What's the difference between <code>Model.objects.filter(...).delete()</code> and iterating + calling <code>instance.delete()</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Queryset <code>.delete()</code> issues bulk DELETE statements — typically one per affected table — and skips <code>Model.delete()</code> per instance. Instance <code>delete()</code> fires <code>pre_delete</code>/<code>post_delete</code> signals and runs any per-instance logic, but at the cost of one SQL round-trip per row. Use queryset delete when you don't need per-instance hooks; iterate when you do.</p>
+    </div>
+  </div>
+
+  <!-- ============================ LOOKUPS / Q / F ============================ -->
+  <h2>Lookups, Q, F</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q09</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">How do you OR two filter conditions?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>With <code>Q</code> objects: <code>Model.objects.filter(Q(a=1) | Q(b=2))</code>. Use <code>&amp;</code> for AND (rarely needed since <code>filter(a=1, b=2)</code> already ANDs) and <code>~</code> for NOT. Stacking <code>.filter()</code> calls also ANDs them — but stacked filters across reverse-FK or M2M JOINs can produce different results than a single combined filter, because each <code>.filter()</code> adds a separate JOIN. Combine them in one <code>Q</code> if you need them to refer to the same joined row.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q10</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">Why use <code>F()</code> instead of reading, modifying, saving?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>F('views') + 1</code> emits SQL <code>UPDATE ... SET views = views + 1</code>. The DB does the math atomically; concurrent increments don't lose updates. Reading into Python, adding, saving creates a race: two requests both read 100, both write 101 — you lose one increment. Whenever you do arithmetic based on the current value, reach for <code>F()</code> with <code>.update()</code>.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q11</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">What does <code>.distinct()</code> do, and when do you need it?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>.distinct()</code> adds SQL <code>SELECT DISTINCT</code>. You need it most often after JOINs that can produce duplicate parent rows — e.g., filtering posts through a M2M tag relation when a post has multiple matching tags. On PostgreSQL, <code>distinct('field')</code> performs DISTINCT ON, which keeps the first row per group (per the queryset's ordering). Be careful: DISTINCT after a JOIN is sometimes a code smell that means you should rewrite using <code>Exists()</code>.</p>
+    </div>
+  </div>
+
+  <!-- ============================ RELATIONSHIPS ============================ -->
+  <h2>Relationships</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q12</div>
+      <div><span class="topic-bar fundamentals">Fundamentals</span><div class="qa-text">When do you need a custom <code>through</code> model on a ManyToManyField?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Whenever the relationship itself has data: a join date, a role, a payment status, an order quantity. The auto-generated junction table only stores <code>(left_id, right_id)</code> — adding columns means writing a <code>through</code> model and migrating the data over. With a <code>through</code> model, you lose <code>.add()</code> on the relation manager (unless you pass <code>through_defaults={...}</code>) and must create the join rows explicitly.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q13</div>
+      <div><span class="topic-bar fundamentals">Fundamentals</span><div class="qa-text">What does <code>related_name</code> do?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>It names the reverse accessor on the other model. Without it, Django auto-generates <code>&lt;model&gt;_set</code> (so <code>author.book_set.all()</code>). With <code>related_name='books'</code>, you get <code>author.books.all()</code>. Setting <code>related_name='+'</code> disables the reverse accessor — useful when you have multiple FKs to the same model and don't want a generic reverse name conflict.</p>
+    </div>
+  </div>
+
+  <!-- ============================ PERFORMANCE ============================ -->
+  <h2>Performance &amp; Eager Loading</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q14</div>
+      <div><span class="topic-bar performance">Performance</span><div class="qa-text">Explain the N+1 problem with an example.</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Iterating a queryset and accessing a related object on each row causes one extra SELECT per row. Listing 100 books and accessing <code>book.author.name</code> = 1 query for the books + 100 queries for the authors = 101 round-trips. The fix is eager loading: <code>Book.objects.select_related('author')</code> reduces it to 1 query (with a JOIN).</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q15</div>
+      <div><span class="topic-bar performance">Performance</span><div class="qa-text">When do you use <code>select_related</code> vs <code>prefetch_related</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>select_related</code> for single-valued relations (ForeignKey, OneToOne) — it generates a SQL JOIN. <code>prefetch_related</code> for multi-valued relations (ManyToMany, reverse ForeignKey) — it issues a second query with an <code>IN (...)</code> and joins in Python. They compose: <code>.select_related('author').prefetch_related('tags')</code> covers both kinds in a single chain.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q16</div>
+      <div><span class="topic-bar performance">Performance</span><div class="qa-text">How do you filter a prefetched relation without breaking the cache?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Use <code>Prefetch(queryset=...)</code>:</p>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Prefetch
+Author.objects.prefetch_related(
+    Prefetch('books', queryset=Book.objects.filter(status='published'))
+)
+# Then author.books.all() uses the cached, filtered set.
+# Calling author.books.filter(status='published') would IGNORE the cache
+# and run a fresh query for every author.</code></pre></div>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q17</div>
+      <div><span class="topic-bar performance">Performance</span><div class="qa-text">What's the difference between <code>only()</code> and <code>values()</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>only('title')</code> returns full model instances with one column populated; accessing any other field triggers a per-row lazy load. <code>values('title')</code> returns dicts — no model object, no lazy load, just data. Use <code>only()</code> when you need methods on the instance (templates, business logic). Use <code>values()</code> for JSON serialization, exports, or feeding into another query.</p>
+    </div>
+  </div>
+
+  <!-- ============================ AGGREGATIONS ============================ -->
+  <h2>Aggregations &amp; Annotations</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q18</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text"><code>aggregate()</code> vs <code>annotate()</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>aggregate()</code> returns a single dict — the entire QuerySet collapsed to one row. <code>annotate()</code> returns a QuerySet with an extra column on each row. Mental model: <code>aggregate</code> is SQL aggregates with no GROUP BY; <code>annotate</code> is SQL aggregates with GROUP BY on the model's PK (by default). Use <code>aggregate</code> for dashboard totals; <code>annotate</code> for per-row computed columns.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q19</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">Where does <code>filter()</code> generate WHERE vs HAVING?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>filter()</code> before <code>annotate()</code> → SQL WHERE (rows excluded before grouping). <code>filter()</code> after <code>annotate()</code> → SQL HAVING (filters on the aggregate value). Classic example: "categories with more than 5 products" needs <code>annotate(c=Count('products')).filter(c__gt=5)</code> — filter must be <em>after</em> annotate, because you're filtering on the computed value.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q20</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">How do you count two conditions in one query?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Use the <code>filter=</code> argument inside an aggregation function:</p>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Q
+Product.objects.aggregate(
+    published=Count('id', filter=Q(status='published')),
+    drafts   =Count('id', filter=Q(status='draft')),
+)
+# One SQL statement with FILTER (WHERE ...) clauses on PostgreSQL.
+# Avoid two separate filter().count() calls — they're two round-trips.</code></pre></div>
+    </div>
+  </div>
+
+  <!-- ============================ SUBQUERIES ============================ -->
+  <h2>Subqueries &amp; OuterRef</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q21</div>
+      <div><span class="topic-bar queryset">QuerySet</span><div class="qa-text">When do you reach for <code>Subquery</code> instead of <code>annotate(Max(...))</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>Max('comments__created_at')</code> works when you only need the aggregate value. <code>Subquery(...)</code> works when you need <em>another column from the row that won the aggregate</em> — e.g., the body of the latest comment. <code>Max</code> picks a value across rows; Subquery picks a specific row.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q22</div>
+      <div><span class="topic-bar performance">Performance</span><div class="qa-text">Why is <code>Exists()</code> better than <code>Count(...) &gt; 0</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p><code>Count</code> visits every matching row before returning the total. <code>Exists</code> tells the DB to stop as soon as the first match is found — short-circuit evaluation. On large tables this is the difference between scanning millions of rows and stopping after one. Use <code>Exists</code> for "are there any?" questions; use <code>Count</code> only when you actually need the cardinality.</p>
+    </div>
+  </div>
+
+  <!-- ============================ TRANSACTIONS ============================ -->
+  <h2>Transactions, Locking, Bulk</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q23</div>
+      <div><span class="topic-bar transaction">Transactions</span><div class="qa-text">How does <code>transaction.atomic()</code> work?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>It opens a database transaction at the start of the block and commits at the end. If any exception escapes the block, it rolls back. Nested <code>atomic()</code> blocks become savepoints — the inner block can roll back to its savepoint without aborting the outer transaction (as long as the outer code catches the inner exception).</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q24</div>
+      <div><span class="topic-bar transaction">Transactions</span><div class="qa-text">How do you prevent a lost update under concurrency?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Two approaches. (1) <code>select_for_update()</code> inside an atomic block takes a row lock until commit — the second transaction waits. (2) Push the math to the database with <code>.update(balance=F('balance') - amount)</code> so the read-modify-write happens atomically in one SQL statement. The F-expression approach is preferable when applicable; <code>select_for_update</code> is the general fallback when you need to read, validate, then write.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q25</div>
+      <div><span class="topic-bar transaction">Transactions</span><div class="qa-text">Why use <code>transaction.on_commit()</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>To delay side effects (Celery tasks, emails, webhooks, cache busts) until after the transaction has actually committed. Without it, you can queue a task that depends on a row that hasn't been committed yet — the worker picks it up before the row is visible and fails with <code>DoesNotExist</code>. Or worse: the transaction rolls back, the task already ran, and you've sent an email about a user that doesn't exist.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q26</div>
+      <div><span class="topic-bar performance">Performance</span><div class="qa-text">When should you use <code>bulk_create</code>?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Any time you'd otherwise loop and call <code>.create()</code> or <code>.save()</code>. <code>bulk_create</code> issues one INSERT (or a few batches) instead of N round-trips. Caveats: <code>save()</code> isn't called, <code>post_save</code>/<code>pre_save</code> signals don't fire, multi-table-inheritance models aren't supported, and PKs may not populate on the returned objects (DB-dependent — PostgreSQL does populate them). For upserts, use <code>update_conflicts=True</code> with <code>unique_fields</code> and <code>update_fields</code>.</p>
+    </div>
+  </div>
+
+  <!-- ============================ GOTCHAS ============================ -->
+  <h2>Gotchas &amp; Footguns</h2>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q27</div>
+      <div><span class="topic-bar gotcha">Gotcha</span><div class="qa-text">Why might <code>qs1 | qs2</code> behave surprisingly?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>QuerySet OR (<code>|</code>) requires both querysets to be on the same model and unevaluated. It generates a UNION at the SQL level. Surprises: if either side already has <code>annotate</code> or <code>distinct</code>, ordering, or values applied, the merge can produce unexpected SQL or errors. For complex compositions, prefer combining with <code>Q</code> objects in a single <code>.filter()</code> call.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q28</div>
+      <div><span class="topic-bar gotcha">Gotcha</span><div class="qa-text">What's the difference between chained <code>.filter()</code> calls and a single combined <code>.filter()</code> when traversing a relation?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>For M2M and reverse FK, each <code>.filter()</code> call adds a separate JOIN, so the conditions can match <em>different</em> related rows. Combining in a single filter means both conditions must be satisfied by the <em>same</em> related row.</p>
+      <div class="code-wrap"><pre><code class="language-python"># Posts that have any tag named 'python' AND any tag named 'django'
+Post.objects.filter(tags__name='python').filter(tags__name='django')
+# Posts that have a single tag matching both names (impossible — empty set)
+Post.objects.filter(tags__name='python', tags__name='django')</code></pre></div>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q29</div>
+      <div><span class="topic-bar gotcha">Gotcha</span><div class="qa-text">Why does <code>Sum()</code> return <code>None</code> sometimes?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Aggregating an empty queryset (or a column that's all NULLs) yields <code>None</code> — not <code>0</code>. If your view/template doesn't expect <code>None</code>, it crashes. Defend with <code>Coalesce(Sum('total'), 0, output_field=DecimalField())</code> or apply <code>or 0</code> after extracting the value from the result dict.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-question">
+      <div class="qa-num">Q30</div>
+      <div><span class="topic-bar gotcha">Gotcha</span><div class="qa-text">Why won't <code>queryset.update(field=F('field') + 1)</code> trigger <code>auto_now=True</code> on another field?</div></div>
+    </div>
+    <div class="qa-answer">
+      <p>Queryset <code>.update()</code> generates a single UPDATE SQL statement — it doesn't load model instances, doesn't call <code>save()</code>, and doesn't run the Python-side hooks that <code>auto_now</code> relies on. <code>auto_now</code> is set in the model's <code>save()</code> method; bypassing <code>save()</code> bypasses it. If you need the timestamp updated too, include it in the UPDATE: <code>queryset.update(field=F('field')+1, updated_at=timezone.now())</code>.</p>
+    </div>
+  </div>
+
+  <div class="end-card">
+    <h2>You finished the gauntlet.</h2>
+    <p>14 days, 100+ examples, 30 interview questions answered. The next move is your own: take any model in your codebase and rewrite the trickiest queryset using everything you've learned. Then run it through <code>queryset.explain(analyze=True)</code>.</p>
+    <a href="syllabus.html" class="end-link">← Back to syllabus</a>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

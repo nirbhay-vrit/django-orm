@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 10 — Subqueries, Exists &amp; OuterRef | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#818cf8; --accent-dim:#3730a3;
+    --amber:#f59e0b; --amber-bg:#1c1507; --amber-border:#78350f;
+    --red:#f87171; --red-bg:#1c0707; --red-border:#7f1d1d;
+    --blue:#60a5fa; --blue-bg:#070f1c; --blue-border:#1e3a5f;
+    --green:#4ade80; --green-bg:#062014; --green-border:#14532d;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.7; }
+  nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a { color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; color: var(--text); margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+  .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .code-wrap { position: relative; margin: 1.25rem 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .code-wrap pre { margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto; background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; line-height: 1.65; }
+  .copy-btn { position: absolute; top: 0.6rem; right: 0.6rem; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10; }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+  .callout.good { background: var(--green-bg); border: 1px solid var(--green-border); color: #86efac; }
+  .callout.good .callout-title { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th { background: var(--surface2); color: var(--accent); font-weight: 600; padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+  code:not(pre code) { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px; }
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+  summary { padding: 1rem 1.25rem; cursor: pointer; font-weight: 600; color: var(--text); font-size: 0.95rem; user-select: none; list-style: none; display: flex; align-items: center; gap: 0.6rem; }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+  .solution-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem; }
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+  .concept-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+  .concept-card h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--accent); margin-bottom: 0.5rem; font-weight: 600; }
+  .concept-card p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; } main { padding: 1.5rem 1rem 4rem; }
+    .concept-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 10 of 14</span>
+  <div class="nav-links">
+    <a href="day9.html">← Day 9</a>
+    <a href="day11.html">Day 11 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Subqueries, Exists &amp; OuterRef</h1>
+  <p class="subtitle">Reach inside the database to ask correlated questions: "the latest comment for each post", "users who have at least one paid order", "the price of the cheapest variant per product".</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Use <code>Subquery()</code> to embed a scalar query inside another</li>
+      <li>Reference the outer query's columns with <code>OuterRef()</code></li>
+      <li>Filter on existence with <code>Exists()</code> — the right tool for "has any related"</li>
+      <li>Annotate per-row values from a related table without aggregation</li>
+      <li>Choose between JOIN, GROUP BY, and correlated subquery — and know when each wins</li>
+    </ul>
+  </div>
+
+  <div class="concept-cards">
+    <div class="concept-card">
+      <h4>Subquery()</h4>
+      <p>Embeds a queryset as a <strong>scalar expression</strong>. Used in <code>annotate()</code> or <code>filter()</code> to compute one value per outer row.</p>
+    </div>
+    <div class="concept-card">
+      <h4>OuterRef()</h4>
+      <p>Inside a subquery, refers to a <strong>column on the outer query</strong>. The link that makes a subquery <em>correlated</em>.</p>
+    </div>
+    <div class="concept-card">
+      <h4>Exists()</h4>
+      <p>Boolean-valued subquery. Faster than <code>Count(...) &gt; 0</code> — the DB can short-circuit as soon as one row is found.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. Why Subqueries?</h2>
+  <p>A subquery is a SELECT inside another SELECT. They solve a category of problems that GROUP BY can't, or can't cleanly: "the most recent X per Y", "the value from a related row matching a condition", or efficient existence tests across joined tables.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># The motivating problem:
+# For each Post, annotate the date of its most recent comment.
+
+# Naive approach — a GROUP BY:
+from django.db.models import Max
+Post.objects.annotate(latest_comment=Max('comments__created_at'))
+# Works, but it's a JOIN + GROUP BY on the post PK.
+# If you wanted the COMMENT'S BODY (not the timestamp) it would be wrong:
+# Max(body) returns the lexicographically max string, not the body of the latest row.
+
+# Subquery approach — works for any column of the latest comment:
+from django.db.models import Subquery, OuterRef
+
+latest = Comment.objects.filter(
+    post=OuterRef('pk')
+).order_by('-created_at').values('body')[:1]
+
+Post.objects.annotate(latest_comment_body=Subquery(latest))</code></pre></div>
+
+  <!-- SECTION 2 -->
+  <h2>2. OuterRef &amp; the Correlated Subquery Pattern</h2>
+  <p><code>OuterRef('field')</code> is a lazy reference: when the subquery is finally rendered into SQL, Django plugs in <code>outer_table.field</code>. It only resolves inside a <code>Subquery()</code> or <code>Exists()</code> expression.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef
+
+# Pattern: build a queryset of related rows filtered by OuterRef,
+# pick one column with .values(...), slice [:1] for scalar, wrap in Subquery.
+
+# --- Latest order total per customer ---
+latest_total = Order.objects.filter(
+    customer=OuterRef('pk')
+).order_by('-created_at').values('total')[:1]
+
+Customer.objects.annotate(
+    last_order_total=Subquery(latest_total)
+)
+# SQL: SELECT customer.*, (
+#          SELECT total FROM order
+#          WHERE order.customer_id = customer.id
+#          ORDER BY created_at DESC LIMIT 1
+#        ) AS last_order_total
+#      FROM customer
+
+# --- Use OuterRef on a related field (FK traversal) ---
+# For each book, find the name of the book's author's most recent OTHER book
+other_book = Book.objects.filter(
+    author=OuterRef('author'),
+).exclude(
+    pk=OuterRef('pk')              # skip the current book itself
+).order_by('-published_at').values('title')[:1]
+
+Book.objects.annotate(other_latest=Subquery(other_book))</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Why .values() and [:1]</div>
+    A subquery used as a scalar must return one column and at most one row. <code>.values('col')</code> projects to the column; <code>[:1]</code> limits to one row. Forgetting either gives "Subquery must return at most one row" / "must return one column" SQL errors. For non-scalar contexts (e.g., <code>__in=Subquery(...)</code>), drop the <code>[:1]</code> and keep a single-column projection.
+  </div>
+
+  <!-- SECTION 3 -->
+  <h2>3. Exists() — Existence Filters That Scale</h2>
+  <p><code>Exists()</code> wraps a subquery and evaluates to a boolean. The database stops scanning the inner query as soon as one matching row is found — much faster than counting all matches.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Exists, OuterRef
+
+# --- Filter: customers who have at least one paid order ---
+has_paid_order = Order.objects.filter(
+    customer=OuterRef('pk'),
+    status='paid'
+)
+
+Customer.objects.filter(Exists(has_paid_order))
+# SQL: SELECT * FROM customer
+#      WHERE EXISTS (SELECT 1 FROM order
+#                    WHERE order.customer_id = customer.id
+#                      AND order.status = 'paid')
+
+# --- Negate: customers who have never paid ---
+Customer.objects.filter(~Exists(has_paid_order))
+
+# --- Annotate: a boolean column ---
+Customer.objects.annotate(
+    has_paid=Exists(has_paid_order)
+).filter(has_paid=True)   # equivalent to Exists(...) in filter, but you keep the flag
+
+# --- Better than Count(...) > 0 because of short-circuit ---
+# ❌ Slow on large tables (counts every matching row):
+Customer.objects.annotate(
+    paid_count=Count('orders', filter=Q(orders__status='paid'))
+).filter(paid_count__gt=0)
+
+# ✓ Fast (stops at the first match):
+Customer.objects.filter(Exists(
+    Order.objects.filter(customer=OuterRef('pk'), status='paid')
+))</code></pre></div>
+
+  <div class="callout good">
+    <div class="callout-title">✓ Rule of Thumb</div>
+    If all you need is "does at least one related row exist?", use <code>Exists()</code>. If you need the actual count, use <code>Count()</code>. Never use <code>Count(...) &gt; 0</code> as a stand-in for existence on a non-trivial table.
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. Subquery in filter(__in=...)</h2>
+  <p>Subqueries also slot naturally into <code>__in</code> lookups. The Django ORM generates SQL like <code>WHERE id IN (SELECT ...)</code> without round-tripping through Python.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- "Users who placed an order over $1000" ---
+big_spender_ids = Order.objects.filter(
+    total__gte=1000
+).values('customer_id')
+
+User.objects.filter(id__in=big_spender_ids)
+# SQL: SELECT * FROM user WHERE id IN
+#        (SELECT customer_id FROM order WHERE total >= 1000)
+
+# --- "Articles authored by an active staff member" ---
+staff_ids = User.objects.filter(
+    is_staff=True, is_active=True
+).values('id')
+
+Article.objects.filter(author_id__in=staff_ids)
+
+# --- "Posts that have at least one comment from a verified user" ---
+# Combine __in with a related lookup
+post_ids = Comment.objects.filter(
+    user__is_verified=True
+).values('post_id').distinct()
+
+Post.objects.filter(id__in=post_ids)</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — __in with QuerySet vs Subquery</div>
+    Passing a queryset to <code>__in</code> is the right move: Django generates a single SQL statement with an embedded subquery. If you do <code>list(qs.values_list('id', flat=True))</code> first, Django fetches all IDs into Python and then ships them back as a literal list — fine for a few rows, catastrophic for a million.
+  </div>
+
+  <!-- SECTION 5 -->
+  <h2>5. Annotating the "Latest Related" Pattern</h2>
+  <p>One of the most useful subquery recipes: for each parent, annotate fields from the most recent (or first, or highest-rated) related row.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef
+
+# --- For each user, annotate the body of their most recent comment ---
+latest = Comment.objects.filter(
+    user=OuterRef('pk')
+).order_by('-created_at')
+
+users = User.objects.annotate(
+    last_comment_body = Subquery(latest.values('body')[:1]),
+    last_comment_at   = Subquery(latest.values('created_at')[:1]),
+    last_comment_post = Subquery(latest.values('post__title')[:1]),
+)
+
+# --- For each product, annotate the price of the cheapest in-stock variant ---
+cheapest = Variant.objects.filter(
+    product=OuterRef('pk'),
+    stock__gt=0
+).order_by('price').values('price')[:1]
+
+Product.objects.annotate(min_price=Subquery(cheapest))
+
+# --- For each Order, the customer's lifetime order count (at the time of query) ---
+from django.db.models import Count
+lifetime = Order.objects.filter(
+    customer=OuterRef('customer')
+).values('customer').annotate(c=Count('id')).values('c')
+
+Order.objects.annotate(customer_lifetime_orders=Subquery(lifetime))</code></pre></div>
+
+  <!-- SECTION 6 -->
+  <h2>6. Subquery vs JOIN vs GROUP BY — Decision Guide</h2>
+  <table>
+    <thead>
+      <tr><th>Question</th><th>Best tool</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>"Has at least one related"</td><td><code>Exists()</code></td><td>DB short-circuits; cheaper than counting.</td></tr>
+      <tr><td>"Count of related"</td><td><code>annotate(Count(...))</code></td><td>GROUP BY does this efficiently.</td></tr>
+      <tr><td>"Sum/avg/min/max of related field"</td><td><code>annotate(Sum/Avg/...)</code></td><td>Aggregations work over a GROUP BY.</td></tr>
+      <tr><td>"Latest/first related row's body field"</td><td><code>Subquery(... .order_by(...).values('body')[:1])</code></td><td>You need a specific row's column, not an aggregate.</td></tr>
+      <tr><td>"Top N per group"</td><td>Subquery + <code>__in</code>, or window function</td><td>GROUP BY can't pick N rows per group; either filter by ID list or use <code>RowNumber()</code>.</td></tr>
+      <tr><td>"Filter by complex condition on related set"</td><td><code>Exists()</code> with sub-filter</td><td>Avoids JOIN row inflation and is composable.</td></tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 7 -->
+  <h2>7. Subqueries in update() and delete()</h2>
+  <p>Subqueries also work in <code>update()</code> — letting you compute the new value from another table within a single SQL statement.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef
+
+# --- Denormalize: store each user's last login from a related Session ---
+last_login = Session.objects.filter(
+    user=OuterRef('pk')
+).order_by('-created_at').values('created_at')[:1]
+
+User.objects.update(last_login_at=Subquery(last_login))
+# Single UPDATE statement — no per-row Python loop.
+
+# --- Delete using a subquery filter ---
+# Delete all comments by users marked as spammers
+spammer_ids = User.objects.filter(is_spammer=True).values('id')
+Comment.objects.filter(user_id__in=spammer_ids).delete()</code></pre></div>
+
+  <!-- SECTION 8 -->
+  <h2>8. output_field — When Django Can't Infer the Type</h2>
+  <p>Sometimes Django can't infer the return type of a Subquery — typically when the inner queryset uses functions that could return multiple types. Pass <code>output_field</code> explicitly to clear the error.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef, DateTimeField, IntegerField
+
+# Common case: an expression-based subquery
+latest_at = Comment.objects.filter(
+    post=OuterRef('pk')
+).order_by('-created_at').values('created_at')[:1]
+
+Post.objects.annotate(
+    last_comment_at=Subquery(latest_at, output_field=DateTimeField())
+)
+# Without output_field, you may see:
+# FieldError: Expression contains mixed types ... must set output_field
+
+# Same goes for Coalesce + Subquery (chapters 12 covers Coalesce):
+from django.db.models.functions import Coalesce
+Customer.objects.annotate(
+    last_order_total=Coalesce(
+        Subquery(latest_total),
+        0,
+        output_field=IntegerField(),
+    )
+)</code></pre></div>
+
+  <!-- SECTION 9 -->
+  <h2>9. Top-N-Per-Group with Subquery</h2>
+  <p>"The 3 most recent posts per author" is a classic problem. Django doesn't expose a single ORM call for it, but a subquery + <code>__in</code> filter does the job cleanly.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef
+
+# Top-3 most-recent posts per author
+top_post_ids = Post.objects.filter(
+    author=OuterRef('author')
+).order_by('-created_at').values_list('id', flat=True)[:3]
+
+Post.objects.filter(id__in=Subquery(top_post_ids))
+# SQL: SELECT * FROM post WHERE id IN (
+#        SELECT id FROM post AS inner
+#        WHERE inner.author_id = post.author_id
+#        ORDER BY inner.created_at DESC LIMIT 3
+#      )
+
+# Django 4.2+ alternative — window function for ranked filtering
+from django.db.models import Window, F
+from django.db.models.functions import RowNumber
+
+ranked = Post.objects.annotate(
+    rn=Window(
+        expression=RowNumber(),
+        partition_by=[F('author_id')],
+        order_by=F('created_at').desc()
+    )
+)
+# To filter on rn=<=3, wrap in a subquery (windows can't appear in WHERE directly):
+top_ids = ranked.filter(rn__lte=3).values('id')
+Post.objects.filter(id__in=Subquery(top_ids))</code></pre></div>
+
+  <!-- SECTION 10 -->
+  <h2>10. Common Pitfalls</h2>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ Pitfall 1 — Subquery Returning Multiple Rows</div>
+    A scalar Subquery must return exactly one row. Forget the <code>[:1]</code> and you'll get a database error at execution time, not at queryset definition. Easy fix: always end your inner queryset with <code>.values('col')[:1]</code>.
+  </div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ Pitfall 2 — OuterRef Outside a Subquery</div>
+    <code>OuterRef('foo')</code> by itself isn't an executable queryset — it's a placeholder that only resolves inside a <code>Subquery()</code> or <code>Exists()</code>. Trying to filter directly with it (<code>Customer.objects.filter(orders__customer=OuterRef('pk'))</code>) raises <code>ValueError</code>.
+  </div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ Pitfall 3 — N+1 in Disguise</div>
+    A subquery in <code>annotate()</code> runs once per outer row at the database level — which is still a single SQL statement, not a Python N+1. But it can still be slow if the inner query lacks an index on the OuterRef'd column. <em>Always</em> ensure the related FK or filtered column is indexed when annotating with a correlated subquery.
+  </div>
+
+  <!-- SECTION 11 -->
+  <h2>11. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Customers with their most recent order date</summary>
+    <div class="exercise-body">
+      <p><code>Customer</code> has many <code>Order</code>s (FK <code>customer</code>). Annotate each customer with the date of their most recent order; customers with no orders should annotate as <code>NULL</code>.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef, DateTimeField
+
+latest = Order.objects.filter(
+    customer=OuterRef('pk')
+).order_by('-created_at').values('created_at')[:1]
+
+Customer.objects.annotate(
+    last_order_at=Subquery(latest, output_field=DateTimeField())
+)
+# Customers with no orders get last_order_at = NULL</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Posts with no comments</summary>
+    <div class="exercise-body">
+      <p>Find all posts that have zero comments. Compare the <code>Count</code> approach vs the <code>Exists</code> approach.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Exists, OuterRef
+
+# Approach A — Count (works, but counts every comment per post)
+Post.objects.annotate(
+    c=Count('comments')
+).filter(c=0)
+
+# Approach B — Exists (faster on tables with lots of comments)
+Post.objects.filter(
+    ~Exists(Comment.objects.filter(post=OuterRef('pk')))
+)
+# DB short-circuits: as soon as one comment is found, the EXISTS returns true
+# and that post is excluded.</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Top 3 highest-rated reviews per product</summary>
+    <div class="exercise-body">
+      <p>Given <code>Review</code> with FK to <code>Product</code> and a <code>rating</code> field (1–5), return all reviews that are in the top 3 by rating (ties broken by created_at desc) for their respective product.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Subquery, OuterRef
+
+top_ids = Review.objects.filter(
+    product=OuterRef('product')
+).order_by('-rating', '-created_at').values_list('id', flat=True)[:3]
+
+top_reviews = Review.objects.filter(id__in=Subquery(top_ids))
+
+# Each Product is represented by at most 3 of its reviews — exactly the top 3
+# by rating (then recency).</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 12 -->
+  <h2>12. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — When to Reach for Subquery</div>
+    <p>Aggregations (<code>Count</code>, <code>Sum</code>, etc.) collapse rows — they give you summary numbers. Subqueries return individual values from a related row. Whenever the question is "the X of the related row matching condition Y" — e.g., "the body of the latest comment", "the price of the cheapest variant" — that's a Subquery.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Exists vs Count for Existence</div>
+    <p><code>Count(...) &gt; 0</code> forces the database to count every matching row before answering. <code>Exists()</code> tells the database to stop the moment a single matching row is found. On a table with millions of comments, that difference is hundreds of milliseconds. The senior answer: "Use <code>Exists()</code> for existence; use <code>Count()</code> when you actually need the cardinality."</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Correlated vs Uncorrelated Subqueries</div>
+    <p>An uncorrelated subquery runs once and returns the same result for every outer row (e.g., <code>id__in=User.objects.filter(is_staff=True).values('id')</code>). A correlated subquery references the outer row via <code>OuterRef</code> and re-evaluates per row. Correlated subqueries are powerful but more expensive — always index the OuterRef'd column.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why output_field Sometimes Required</div>
+    <p>Django infers the output type of an expression from its parts. When the parts are mixed (Subquery + raw value, or two columns with different types), the inference fails and you must declare it: <code>output_field=DateTimeField()</code>, <code>IntegerField()</code>, etc. This is a small detail that catches a lot of developers — being able to explain it shows you've used these expressions in anger.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li><code>Subquery()</code> embeds a queryset as a scalar in <code>annotate()</code>/<code>filter()</code>/<code>update()</code>.</li>
+      <li><code>OuterRef('field')</code> references an outer-query column — the link that makes a subquery correlated.</li>
+      <li>For scalars: end the inner queryset with <code>.values('col')[:1]</code>.</li>
+      <li><code>Exists(qs)</code> is a boolean — preferred over <code>Count(...) &gt; 0</code> on large tables.</li>
+      <li><code>__in=qs</code> generates a clean <code>WHERE ... IN (SELECT ...)</code> — never <code>list(qs.values_list(...))</code>.</li>
+      <li>Use Subquery to fetch <em>which row</em> matched (not just an aggregate).</li>
+      <li>Top-N-per-group = subquery of top-N IDs + outer <code>filter(id__in=...)</code>, or a window function.</li>
+      <li>Set <code>output_field</code> when Django can't infer the expression's type.</li>
+      <li>Index the OuterRef'd column — it's the join key of the correlated subquery.</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

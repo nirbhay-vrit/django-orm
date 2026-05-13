@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 6 — ManyToMany &amp; Through Models | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-dim: #3730a3;
+    --amber: #f59e0b;
+    --amber-bg: #1c1507;
+    --amber-border: #78350f;
+    --red: #f87171;
+    --red-bg: #1c0707;
+    --red-border: #7f1d1d;
+    --blue: #60a5fa;
+    --blue-bg: #070f1c;
+    --blue-border: #1e3a5f;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem; height: 56px;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a {
+    color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500;
+    padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px;
+    transition: background 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+
+  h2 {
+    font-size: 1.35rem; font-weight: 700; color: var(--text);
+    margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+
+  .objectives {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 8px;
+    padding: 1.25rem 1.5rem; margin-bottom: 2rem;
+  }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+
+  .code-wrap {
+    position: relative; margin: 1.25rem 0; border-radius: 8px;
+    overflow: hidden; border: 1px solid var(--border);
+  }
+  .code-wrap pre {
+    margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto;
+    background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.875rem; line-height: 1.65;
+  }
+
+  .copy-btn {
+    position: absolute; top: 0.6rem; right: 0.6rem;
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 0.25rem 0.65rem; font-size: 0.75rem;
+    font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10;
+  }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th { background: var(--surface2); color: var(--accent); font-weight: 600; padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+
+  code:not(pre code) {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
+    background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px;
+  }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+  summary {
+    padding: 1rem 1.25rem; cursor: pointer; font-weight: 600; color: var(--text);
+    font-size: 0.95rem; user-select: none; list-style: none; display: flex; align-items: center; gap: 0.6rem;
+  }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+
+  .solution-label {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem;
+  }
+
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+
+  /* Two-column comparison layout */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.25rem 0;
+  }
+  .compare-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .compare-box h4 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+  }
+  .compare-box.good { border-color: #14532d; }
+  .compare-box.good h4 { color: #4ade80; }
+  .compare-box.bad { border-color: var(--red-border); }
+  .compare-box.bad h4 { color: var(--red); }
+  .compare-box .code-wrap { margin: 0; }
+
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; }
+    main { padding: 1.5rem 1rem 4rem; }
+    .compare { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 6 of 14</span>
+  <div class="nav-links">
+    <a href="day5.html">← Day 5</a>
+    <a href="day7.html">Day 7 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>ManyToMany &amp; Through Models</h1>
+  <p class="subtitle">Handle many-to-many relationships — from the auto-generated junction table to custom through models with extra fields.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Define and use ManyToManyField with the auto-generated junction table</li>
+      <li>Add, remove, set, and clear M2M relationships</li>
+      <li>Create custom through models to store data on the relationship itself</li>
+      <li>Write correct queries for "has all tags" vs "has any tag" semantics</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. ManyToManyField Basics</h2>
+  <p>A many-to-many relationship means: one Post can have many Tags, and one Tag can belong to many Posts. Django automatically creates a junction table (also called a join table or pivot table) that stores the pairings.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class Tag(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+    slug = models.SlugField(unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Post(models.Model):
+    title = models.CharField(max_length=300)
+    content = models.TextField()
+    tags = models.ManyToManyField(
+        Tag,
+        related_name='posts',  # tag.posts.all() — access from the other side
+        blank=True             # posts without tags are valid
+    )
+    created_at = models.DateTimeField(auto_now_add=True)</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — The Auto-Created Junction Table</div>
+    Django creates a table named <code>appname_post_tags</code> (app + model + field name) with columns: <code>id</code>, <code>post_id</code>, <code>tag_id</code>, and a unique constraint on <code>(post_id, tag_id)</code>. You never interact with this table directly unless you use a custom <code>through</code> model. The field can be declared on either side of the relationship — it doesn't matter which model holds it.
+  </div>
+
+  <p>The auto-generated SQL looks approximately like this:</p>
+
+  <div class="code-wrap"><pre><code class="language-sql">CREATE TABLE blog_post_tags (
+    id          SERIAL PRIMARY KEY,
+    post_id     INTEGER NOT NULL REFERENCES blog_post(id) ON DELETE CASCADE,
+    tag_id      INTEGER NOT NULL REFERENCES blog_tag(id) ON DELETE CASCADE,
+    UNIQUE (post_id, tag_id)
+);</code></pre></div>
+
+  <!-- SECTION 2 -->
+  <h2>2. Adding and Removing Relationships</h2>
+  <p>The M2M manager provides four methods for managing relationships. They all issue SQL INSERT/DELETE statements on the junction table.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">post = Post.objects.get(id=1)
+python_tag = Tag.objects.get(slug='python')
+django_tag = Tag.objects.get(slug='django')
+
+# --- add() --- INSERT into junction table (ignores duplicates)
+post.tags.add(python_tag)                          # add one
+post.tags.add(python_tag, django_tag)              # add multiple objects
+post.tags.add(1, 2, 3)                             # add by primary key
+post.tags.add(*Tag.objects.filter(slug__in=['python', 'django']))  # unpack QS
+
+# --- remove() --- DELETE from junction table
+post.tags.remove(python_tag)
+post.tags.remove(1, 2)  # by pk
+
+# --- set() --- replace ALL existing relationships
+# Internally: DELETE existing that aren't in the new list, ADD new ones
+post.tags.set([python_tag, django_tag])   # pass objects
+post.tags.set([1, 2, 3])                  # pass pks
+post.tags.set(Tag.objects.filter(name__startswith='py'))  # pass QuerySet
+
+# --- clear() --- remove ALL relationships for this post
+post.tags.clear()
+# Equivalent: post.tags.set([])
+
+# --- Check membership ---
+post.tags.filter(slug='python').exists()  # Does this post have the 'python' tag?</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — add() is Idempotent</div>
+    Calling <code>add()</code> with a tag the post already has is safe — Django won't create duplicate rows because of the UNIQUE constraint. Depending on the database, it either ignores the duplicate (PostgreSQL with <code>INSERT ... ON CONFLICT DO NOTHING</code>) or catches the IntegrityError internally.
+  </div>
+
+  <!-- SECTION 3 -->
+  <h2>3. Querying M2M Relationships</h2>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- Forward: tags of a specific post ---
+post = Post.objects.get(id=1)
+post.tags.all()
+post.tags.filter(name__icontains='python')
+post.tags.values_list('name', flat=True)  # ['Python', 'Django']
+
+# --- Reverse: posts with a specific tag ---
+tag = Tag.objects.get(slug='django')
+tag.posts.all()
+tag.posts.filter(created_at__year=2024)
+tag.posts.count()
+
+# --- Filter by tag from the Post side ---
+# Posts tagged 'python' (crossing the junction table via JOIN)
+Post.objects.filter(tags__slug='python')
+
+# Posts tagged with any of these slugs (OR semantics)
+Post.objects.filter(tags__slug__in=['python', 'django']).distinct()
+# IMPORTANT: .distinct() prevents duplicate Post rows from multiple JOIN matches
+
+# Posts with NO tags
+Post.objects.filter(tags__isnull=True)
+
+# Posts with at least one tag
+Post.objects.filter(tags__isnull=False).distinct()</code></pre></div>
+
+  <!-- SECTION 4 -->
+  <h2>4. The filter() Chaining Gotcha with M2M</h2>
+  <p>This is one of the most misunderstood areas of Django ORM and comes up constantly in senior interviews. When you need "posts that have ALL of these tags", the approach matters enormously.</p>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ GOTCHA — Single filter vs Chained filter on M2M</div>
+    Passing multiple conditions in a <em>single</em> <code>filter()</code> call constrains across the <em>same JOIN</em>. Chaining <em>separate</em> <code>filter()</code> calls creates a <em>new JOIN</em> for each call. For M2M "has all" queries, you need chained filters (separate JOINs).
+  </div>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- "Has BOTH python AND django tags" (AND semantics) ---
+
+# CORRECT: chained .filter() — each creates a separate JOIN to the junction table
+Post.objects.filter(tags__slug='python').filter(tags__slug='django')
+# SQL: FROM post
+#      JOIN post_tags pt1 ON post.id = pt1.post_id JOIN tag t1 ON pt1.tag_id = t1.id
+#      JOIN post_tags pt2 ON post.id = pt2.post_id JOIN tag t2 ON pt2.tag_id = t2.id
+#      WHERE t1.slug='python' AND t2.slug='django'
+# This correctly finds posts that have BOTH tags.
+
+# WRONG concept (for "has both"): single filter with OR
+# This would find posts with EITHER tag (OR semantics):
+Post.objects.filter(tags__slug__in=['python', 'django'])
+
+# --- "Has ANY of these tags" (OR semantics) ---
+Post.objects.filter(tags__slug__in=['python', 'django']).distinct()
+# .distinct() is essential here — a post tagged with BOTH would appear twice
+# without it (one row per matching join).
+
+# --- How to build "has all N tags" dynamically ---
+def posts_with_all_tags(tag_slugs):
+    qs = Post.objects.all()
+    for slug in tag_slugs:
+        qs = qs.filter(tags__slug=slug)  # each filter = new JOIN
+    return qs.distinct()
+
+# Verify the difference:
+# Post has tags: [python, django, tutorial]
+Post.objects.filter(tags__slug='python', tags__slug='django')   # SyntaxError: duplicate kwarg
+Post.objects.filter(tags__slug='python').filter(tags__slug='django')  # CORRECT "has both"</code></pre></div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why Chained Filters Work for "Has All"</div>
+    Each <code>.filter()</code> call on a QuerySet creates an additional INNER JOIN on the junction table. So <code>.filter(tags__slug='python').filter(tags__slug='django')</code> joins the junction table twice — once to find the python tag row and once to find the django tag row — both for the same post. A single filter with two conditions on the same traversal path would try to match <em>one junction row</em> satisfying both conditions simultaneously, which is impossible.
+  </div>
+
+  <!-- SECTION 5 -->
+  <h2>5. Custom Through Model</h2>
+  <p>When you need to store additional data on the relationship itself — a role, a date, a status — the auto-generated junction table isn't enough. You need a custom through model.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class Membership(models.Model):
+    """
+    Through model for the Student–Course M2M relationship.
+    Stores enrollment metadata that belongs to the relationship, not either entity.
+    """
+    student = models.ForeignKey('Student', on_delete=models.CASCADE, related_name='memberships')
+    course  = models.ForeignKey('Course',  on_delete=models.CASCADE, related_name='memberships')
+
+    enrolled_at = models.DateTimeField(auto_now_add=True)
+    grade       = models.CharField(max_length=2, blank=True, default='')
+    is_active   = models.BooleanField(default=True)
+    notes       = models.TextField(blank=True)
+
+    class Meta:
+        # Enforce: a student can only be enrolled in a course once
+        unique_together = [['student', 'course']]
+        ordering = ['-enrolled_at']
+
+    def __str__(self):
+        return f"{self.student} in {self.course} ({self.grade or 'no grade'})"
+
+
+class Student(models.Model):
+    name  = models.CharField(max_length=200)
+    email = models.EmailField(unique=True)
+    courses = models.ManyToManyField(
+        'Course',
+        through='Membership',   # point to the through model
+        related_name='students'
+    )
+
+    def __str__(self):
+        return self.name
+
+
+class Course(models.Model):
+    title = models.CharField(max_length=200)
+    code  = models.CharField(max_length=10, unique=True)
+
+    def __str__(self):
+        return self.code</code></pre></div>
+
+  <!-- SECTION 6 -->
+  <h2>6. Working with Through Models</h2>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ GOTCHA — add() / remove() / set() are Disabled</div>
+    When you specify a custom through model, Django disables <code>.add()</code>, <code>.remove()</code>, <code>.set()</code>, and <code>.clear()</code> on the M2M manager. You must create and delete through model instances directly. This is because Django can't know what values to put in the extra fields you defined.
+  </div>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- Creating the relationship (via through model) ---
+student = Student.objects.get(id=1)
+course  = Course.objects.get(code='CS101')
+
+membership = Membership.objects.create(
+    student=student,
+    course=course,
+    grade='',        # empty until graded
+    is_active=True
+)
+
+# --- Updating the relationship ---
+Membership.objects.filter(
+    student=student,
+    course=course
+).update(grade='A', is_active=True)
+
+# --- Deleting the relationship ---
+Membership.objects.filter(student=student, course=course).delete()
+
+# --- Querying through the M2M (shortcut — Django handles the JOIN) ---
+# All courses a student is enrolled in
+student.courses.all()
+
+# Only active courses for this student
+student.courses.filter(membership__is_active=True)
+
+# Students who got an A in a course
+course.students.filter(membership__grade='A')
+
+# --- Querying the through model directly (more control) ---
+# All active memberships for course CS101 with student data
+Membership.objects.filter(
+    course__code='CS101',
+    is_active=True
+).select_related('student').order_by('student__name')
+
+# Enrollment count per course
+from django.db.models import Count
+Course.objects.annotate(
+    enrolled_count=Count('memberships', filter=Q(memberships__is_active=True))
+).order_by('-enrolled_count')</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Accessing Through Model from Both Sides</div>
+    You can query through the through model via the M2M field (<code>student.courses.filter(membership__grade='A')</code>) or via the through model directly (<code>Membership.objects.filter(grade='A')</code>). The through model approach gives you more control and is clearer when you need through model fields in the result.
+  </div>
+
+  <!-- SECTION 7 — EXERCISES -->
+  <h2>7. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Article + Tags: "has all" query</summary>
+    <div class="exercise-body">
+      <p>You have <code>Article</code> and <code>Tag</code> models with a standard ManyToManyField. Write a query that returns only articles tagged with <em>both</em> 'python' AND 'tutorial'. Then write a second query for articles tagged with <em>either</em> 'python' OR 'tutorial'.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python"># "Has BOTH python AND tutorial tags" — chained filters, each creates a new JOIN
+has_both = Article.objects.filter(
+    tags__slug='python'
+).filter(
+    tags__slug='tutorial'
+).distinct()
+
+# "Has EITHER python OR tutorial" — single filter with __in
+has_either = Article.objects.filter(
+    tags__slug__in=['python', 'tutorial']
+).distinct()  # .distinct() essential: article with both tags would appear twice
+
+# Dynamic version for "has ALL tags in a list":
+def articles_with_all_tags(slug_list):
+    qs = Article.objects.all()
+    for slug in slug_list:
+        qs = qs.filter(tags__slug=slug)
+    return qs.distinct()</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — User-Project through model with roles</summary>
+    <div class="exercise-body">
+      <p>Design a <code>ProjectMembership</code> through model connecting <code>User</code> and <code>Project</code>. It should store: <code>role</code> (choices: developer/manager/viewer), <code>joined_at</code> (auto-set), and <code>is_active</code>. Write a query to get all managers of project with id=5.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.conf import settings
+
+class ProjectMembership(models.Model):
+    ROLE_CHOICES = [
+        ('developer', 'Developer'),
+        ('manager', 'Manager'),
+        ('viewer', 'Viewer'),
+    ]
+    user      = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='project_memberships')
+    project   = models.ForeignKey('Project', on_delete=models.CASCADE, related_name='memberships')
+    role      = models.CharField(max_length=20, choices=ROLE_CHOICES, default='viewer')
+    joined_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = [['user', 'project']]
+
+
+class Project(models.Model):
+    name    = models.CharField(max_length=200)
+    members = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        through='ProjectMembership',
+        related_name='projects'
+    )
+
+
+# Query: all managers of project id=5
+# Option 1: via through model directly
+managers = ProjectMembership.objects.filter(
+    project_id=5,
+    role='manager',
+    is_active=True
+).select_related('user')
+
+# Option 2: via M2M shortcut
+from django.contrib.auth import get_user_model
+User = get_user_model()
+manager_users = User.objects.filter(
+    project_memberships__project_id=5,
+    project_memberships__role='manager',
+    project_memberships__is_active=True
+)</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Posts with more than 3 tags</summary>
+    <div class="exercise-body">
+      <p>Using <code>Post</code> and <code>Tag</code> from Section 1, find all posts that have more than 3 tags. Return them ordered by tag count descending. Include the tag count in the result.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count
+
+posts = Post.objects.annotate(
+    tag_count=Count('tags')
+).filter(
+    tag_count__gt=3
+).order_by('-tag_count')
+
+# Usage
+for post in posts:
+    print(f"{post.title}: {post.tag_count} tags")
+
+# Bonus: with distinct to be safe (though Count on M2M is generally fine without it
+# unless you're joining additional tables that could cause fan-out)
+posts = Post.objects.annotate(
+    tag_count=Count('tags', distinct=True)
+).filter(tag_count__gt=3).order_by('-tag_count')</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 8 — INTERVIEW TIPS -->
+  <h2>8. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why .add() is Disabled with Through Models</div>
+    <p>When you specify <code>through='Membership'</code>, Django disables the convenience methods (<code>add()</code>, <code>remove()</code>, <code>set()</code>, <code>clear()</code>) because it cannot know what values to supply for your extra fields. If you call <code>student.courses.add(course)</code>, what should Django put in the <code>grade</code> or <code>enrolled_at</code> field? It can't guess. You're expected to manage the through model instances yourself. This is by design — explicitness over magic.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Chained filter vs Single filter on M2M</div>
+    <p>The most common senior Django interview question on M2M: "How do you find posts that have ALL of a set of tags?" The answer is chained <code>.filter()</code> calls — each one creates a separate JOIN. A single <code>.filter(tags__slug='python', tags__slug='django')</code> is a Python SyntaxError (duplicate keyword argument). Even <code>.filter(tags__slug='python').filter(tags__slug='django')</code> vs <code>.filter(tags__slug__in=['python', 'django'])</code> are completely different: the first finds posts with BOTH, the second finds posts with EITHER.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why .distinct() on M2M Filters</div>
+    <p>When you filter through an M2M relationship, Django performs a JOIN to the junction table. If a post has multiple matching tags, the JOIN produces multiple rows for that post — and without <code>.distinct()</code>, the QuerySet contains the same post object multiple times. This causes silent bugs: iterating the list shows duplicates, <code>len()</code> is wrong, template loops render duplicate items. Always use <code>.distinct()</code> when filtering through M2M fields, unless you're using <code>.annotate()</code> which changes the GROUP BY semantics.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — What the Junction Table Looks Like</div>
+    <p>The auto-generated junction table for <code>Post.tags</code> is named <code>{app_label}_post_tags</code> and has three columns: <code>id</code> (auto PK), <code>post_id</code> (FK to post), <code>tag_id</code> (FK to tag), with a UNIQUE constraint on <code>(post_id, tag_id)</code>. Both FK columns have ON DELETE CASCADE — deleting either a Post or a Tag cleans up the junction rows automatically. Custom through models don't get this name (they use the through model's table name) and don't get the auto-CASCADE behavior unless you set it yourself.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li>ManyToManyField auto-creates a junction table — you never touch it directly without a through model</li>
+      <li>Use <code>.add()</code>, <code>.remove()</code>, <code>.set()</code>, <code>.clear()</code> for managing M2M without a through model</li>
+      <li>Chained <code>.filter()</code> = separate JOINs = "has ALL" semantics; <code>__in</code> = "has ANY" semantics</li>
+      <li>Always use <code>.distinct()</code> when filtering through M2M to prevent duplicate rows</li>
+      <li>Custom through models are needed when the relationship itself has attributes (role, grade, dates)</li>
+      <li>With a custom through model: <code>.add()</code>/<code>.remove()</code>/<code>.set()</code> are disabled — manage through model instances directly</li>
+      <li>You can query via M2M shortcut (<code>student.courses.filter(membership__grade='A')</code>) or directly on the through model</li>
+      <li>Use <code>Count('tags', distinct=True)</code> when counting M2M and other joins are involved to avoid fan-out</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

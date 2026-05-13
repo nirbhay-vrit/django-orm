@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 12 — Advanced Expressions | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#818cf8; --accent-dim:#3730a3;
+    --amber:#f59e0b; --amber-bg:#1c1507; --amber-border:#78350f;
+    --red:#f87171; --red-bg:#1c0707; --red-border:#7f1d1d;
+    --blue:#60a5fa; --blue-bg:#070f1c; --blue-border:#1e3a5f;
+    --green:#4ade80; --green-bg:#062014; --green-border:#14532d;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.7; }
+  nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a { color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; color: var(--text); margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+  .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .code-wrap { position: relative; margin: 1.25rem 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .code-wrap pre { margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto; background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; line-height: 1.65; }
+  .copy-btn { position: absolute; top: 0.6rem; right: 0.6rem; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10; }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+  .callout.good { background: var(--green-bg); border: 1px solid var(--green-border); color: #86efac; }
+  .callout.good .callout-title { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th { background: var(--surface2); color: var(--accent); font-weight: 600; padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+  code:not(pre code) { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px; }
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+  summary { padding: 1rem 1.25rem; cursor: pointer; font-weight: 600; color: var(--text); font-size: 0.95rem; user-select: none; list-style: none; display: flex; align-items: center; gap: 0.6rem; }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+  .solution-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem; }
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; } main { padding: 1.5rem 1rem 4rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 12 of 14</span>
+  <div class="nav-links">
+    <a href="day11.html">← Day 11</a>
+    <a href="day13.html">Day 13 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Advanced Expressions</h1>
+  <p class="subtitle">Case/When, Coalesce, Cast, Concat, window functions. Push business logic down to the database — where it runs once over the whole table instead of N times in Python.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Branch and label rows with <code>Case</code> / <code>When</code></li>
+      <li>Fall back to defaults with <code>Coalesce</code> for nullable fields</li>
+      <li>Convert types in queries with <code>Cast</code></li>
+      <li>Build concatenated strings with <code>Concat</code> and string functions</li>
+      <li>Run row-based analytics with <code>Window</code> + <code>RowNumber</code>, <code>Rank</code>, <code>Lag</code>, <code>Lead</code></li>
+      <li>Wrap raw arithmetic in <code>ExpressionWrapper</code> when output types mix</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. Case / When — Conditional Logic in SQL</h2>
+  <p><code>Case(When(...), default=..., output_field=...)</code> is the ORM's <code>CASE WHEN</code> expression. Use it to bucket rows, label them, branch arithmetic, or convert values — all without pulling rows into Python.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Case, When, Value, IntegerField, CharField
+
+# --- Bucket products into price tiers ---
+Product.objects.annotate(
+    tier=Case(
+        When(price__lt=10,   then=Value('budget')),
+        When(price__lt=50,   then=Value('mid')),
+        When(price__lt=100,  then=Value('premium')),
+        default=Value('luxury'),
+        output_field=CharField(),
+    )
+)
+
+# --- Conditional update — set status based on stock ---
+Product.objects.update(
+    availability=Case(
+        When(stock__gt=10, then=Value('in_stock')),
+        When(stock__gt=0,  then=Value('low')),
+        default=Value('out'),
+        output_field=CharField(),
+    )
+)
+
+# --- Use a Q object inside When for complex conditions ---
+from django.db.models import Q
+Order.objects.annotate(
+    priority=Case(
+        When(Q(total__gte=1000) | Q(customer__is_vip=True), then=Value(1)),
+        When(total__gte=100, then=Value(2)),
+        default=Value(3),
+        output_field=IntegerField(),
+    )
+).order_by('priority')
+
+# --- Custom ordering by enum-like values ---
+# E.g., order statuses in a non-alphabetical way
+status_order = Case(
+    When(status='paid',       then=Value(1)),
+    When(status='pending',    then=Value(2)),
+    When(status='shipped',    then=Value(3)),
+    When(status='delivered',  then=Value(4)),
+    default=Value(99),
+    output_field=IntegerField(),
+)
+Order.objects.annotate(s_ord=status_order).order_by('s_ord')</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Always Set output_field</div>
+    When the <code>then</code> values are mixed types (Value('x'), Value(1), or another expression), Django can't infer a single output type and raises <code>FieldError</code>. Set <code>output_field=CharField()</code> / <code>IntegerField()</code> / etc. explicitly. Even when it works without it, being explicit makes the intent clear.
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2>2. Coalesce — Null Fallback</h2>
+  <p><code>Coalesce(a, b, c, ...)</code> returns the first non-null value. Two huge use cases: defaulting empty aggregations to 0 instead of None, and falling back to a backup column when the primary is null.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Sum, Value, IntegerField, DecimalField
+from django.db.models.functions import Coalesce
+from decimal import Decimal
+
+# --- Default an aggregation that might return None ---
+Order.objects.aggregate(
+    total=Coalesce(Sum('total'), Decimal('0'), output_field=DecimalField())
+)
+# Without Coalesce, an empty queryset returns {'total': None}.
+# With Coalesce, you always get a number — safer for templates and JSON.
+
+# --- Annotate revenue per customer, defaulting nulls to zero ---
+Customer.objects.annotate(
+    revenue=Coalesce(Sum('orders__total'), Decimal('0'), output_field=DecimalField())
+)
+
+# --- Fallback chain across columns ---
+# Display name = nickname if set, else first_name, else username
+from django.db.models import F
+User.objects.annotate(
+    display_name=Coalesce('nickname', 'first_name', 'username')
+)
+# Picks the first non-null/non-empty across the three columns per row.
+
+# --- Coalesce a Subquery ---
+from django.db.models import Subquery, OuterRef
+latest_total = Order.objects.filter(
+    customer=OuterRef('pk')
+).order_by('-created_at').values('total')[:1]
+
+Customer.objects.annotate(
+    last_total=Coalesce(Subquery(latest_total), Decimal('0'), output_field=DecimalField())
+)</code></pre></div>
+
+  <!-- SECTION 3 -->
+  <h2>3. Cast — Type Conversion in the Database</h2>
+  <p><code>Cast(expr, output_field=...)</code> converts a value at the SQL level. Useful when you need to compare or aggregate across columns of different types, or render a numeric column as text.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import IntegerField, CharField, FloatField
+from django.db.models.functions import Cast
+
+# --- Cast a CharField that holds digits to integer for sorting ---
+# Slug like 'item-42' — extract '42' and sort numerically
+from django.db.models.functions import Substr
+Item.objects.annotate(
+    num=Cast(Substr('code', 6), IntegerField())   # 'item-42' → 42
+).order_by('-num')
+
+# --- Cast for division to avoid integer truncation ---
+Product.objects.annotate(
+    margin_pct=Cast(F('profit'), FloatField()) / Cast(F('revenue'), FloatField()) * 100
+)
+
+# --- Cast to compare across DecimalField and IntegerField ---
+from decimal import Decimal
+Order.objects.annotate(
+    total_int=Cast('total', IntegerField())   # truncates decimals
+)</code></pre></div>
+
+  <!-- SECTION 4 -->
+  <h2>4. Concat, Lower, Upper, Length &amp; String Functions</h2>
+  <p>Django ships a rich set of string functions in <code>django.db.models.functions</code>. They map to SQL functions like <code>CONCAT</code>, <code>LOWER</code>, <code>LENGTH</code>, <code>SUBSTR</code>, etc.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Value, CharField
+from django.db.models.functions import (
+    Concat, Lower, Upper, Length, Substr, Replace, Trim
+)
+
+# --- Concat: build full names ---
+User.objects.annotate(
+    full_name=Concat('first_name', Value(' '), 'last_name')
+)
+
+# Note: when concatenating with NULLs, the result may be NULL on some DBs.
+# Wrap nullable fields in Coalesce:
+from django.db.models.functions import Coalesce
+User.objects.annotate(
+    full_name=Concat(
+        Coalesce('first_name', Value('')),
+        Value(' '),
+        Coalesce('last_name', Value('')),
+    )
+)
+
+# --- Lower / Upper for case-insensitive ordering ---
+Article.objects.annotate(lower_title=Lower('title')).order_by('lower_title')
+
+# --- Length for filtering / sorting ---
+Article.objects.annotate(tlen=Length('title')).filter(tlen__gt=50)
+
+# --- Substr (1-indexed; second arg is length) ---
+Product.objects.annotate(prefix=Substr('sku', 1, 3))   # first 3 chars
+
+# --- Replace ---
+Article.objects.annotate(
+    safe_slug=Replace('title', Value(' '), Value('-'))
+)
+
+# --- Trim ---
+User.objects.annotate(clean_email=Trim('email'))</code></pre></div>
+
+  <!-- SECTION 5 -->
+  <h2>5. Math Functions — Round, Abs, Power, Mod</h2>
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models.functions import Round, Abs, Power, Mod, Sqrt, Floor, Ceil
+
+# --- Round ---
+Product.objects.annotate(rounded=Round('price', 2))
+
+# --- Abs ---
+Movement.objects.annotate(magnitude=Abs('delta'))
+
+# --- Power ---
+Sensor.objects.annotate(squared=Power('value', 2))
+
+# --- Mod ---
+Order.objects.annotate(remainder=Mod('quantity', 5))
+
+# --- Sqrt, Floor, Ceil ---
+Stat.objects.annotate(
+    deviation=Sqrt('variance'),
+    rounded_down=Floor('rate'),
+    rounded_up=Ceil('rate'),
+)</code></pre></div>
+
+  <!-- SECTION 6 -->
+  <h2>6. ExpressionWrapper — When Output Type is Ambiguous</h2>
+  <p>When you combine columns of different types in arithmetic, Django can't always infer the result type. <code>ExpressionWrapper</code> lets you state it explicitly.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import F, ExpressionWrapper, DecimalField, DurationField
+
+# --- Decimal arithmetic ---
+OrderItem.objects.annotate(
+    line_total=ExpressionWrapper(
+        F('quantity') * F('unit_price'),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+)
+
+# --- Duration arithmetic ---
+# How long each task took
+Task.objects.annotate(
+    duration=ExpressionWrapper(
+        F('finished_at') - F('started_at'),
+        output_field=DurationField(),
+    )
+)
+
+# Without ExpressionWrapper, Django emits:
+# FieldError: Expression contains mixed types ... You must set output_field.</code></pre></div>
+
+  <!-- SECTION 7 -->
+  <h2>7. Date / Time Functions</h2>
+  <p>For grouping (Day 7) and per-row date math, the <code>functions</code> module has truncations, extractions, and now() helpers.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models.functions import (
+    TruncDate, TruncMonth, TruncYear, TruncHour,
+    ExtractYear, ExtractMonth, ExtractWeekDay,
+    Now,
+)
+
+# --- Trunc: zero out smaller parts ---
+Order.objects.annotate(
+    day  = TruncDate('created_at'),     # 2026-05-13
+    hour = TruncHour('created_at'),     # 2026-05-13 14:00:00
+)
+
+# --- Extract: pull a part out as a number ---
+Order.objects.annotate(
+    yr   = ExtractYear('created_at'),
+    mon  = ExtractMonth('created_at'),
+    dow  = ExtractWeekDay('created_at'),  # 1=Sunday on most backends
+)
+
+# --- Now: SQL CURRENT_TIMESTAMP ---
+from django.db.models import F
+Subscription.objects.annotate(days_left=F('expires_at') - Now())</code></pre></div>
+
+  <!-- SECTION 8 -->
+  <h2>8. Window Functions — Per-Row Analytics</h2>
+  <p>Window functions compute per-row results that can see other rows in the result set, partitioned and ordered. Use them for running totals, ranks, percentiles, and "previous row" comparisons — without subqueries.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Window, F, Sum
+from django.db.models.functions import RowNumber, Rank, DenseRank, Lag, Lead
+
+# --- RowNumber: numbering rows within a partition ---
+# For each author, number their posts in publication order
+Post.objects.annotate(
+    rn=Window(
+        expression=RowNumber(),
+        partition_by=[F('author_id')],
+        order_by=F('published_at').asc(),
+    )
+)
+# rn = 1, 2, 3, ... starts over for each author.
+
+# --- Rank vs DenseRank: handling ties ---
+Product.objects.annotate(
+    rk=Window(
+        expression=Rank(),
+        order_by=F('rating').desc(),
+    )
+)
+# Rank:       1, 2, 2, 4   (gaps after ties)
+# DenseRank:  1, 2, 2, 3   (no gaps)
+
+# --- Running total ---
+Order.objects.annotate(
+    cumulative=Window(
+        expression=Sum('total'),
+        order_by=F('created_at').asc(),
+    )
+)
+# Each row gets the sum of total from the start through itself.
+
+# --- Lag &amp; Lead: peek at neighboring rows ---
+Order.objects.annotate(
+    prev_total=Window(
+        expression=Lag('total'),
+        partition_by=[F('customer_id')],
+        order_by=F('created_at').asc(),
+    )
+)
+# prev_total = the total of the previous order for the same customer (or NULL)</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ Window Functions Can't Appear in WHERE</div>
+    SQL evaluates window functions after WHERE/HAVING. You can <code>annotate()</code> a window value, you can <code>order_by()</code> it, you can <code>.values()</code> it — but you can't <code>.filter()</code> directly on it in the same queryset. To filter, wrap in a subquery (<code>id__in=ranked.filter(rn=1).values('id')</code>) or use a CTE in raw SQL.
+  </div>
+
+  <!-- SECTION 9 -->
+  <h2>9. Common Recipes</h2>
+
+  <h3>Conditional aggregation revisited</h3>
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count, Case, When, IntegerField, Q
+
+# Two equivalent ways to count a subset:
+# A) Using Count's filter argument (cleanest):
+Product.objects.aggregate(
+    on_sale=Count('id', filter=Q(on_sale=True))
+)
+
+# B) Using Case/When inside Sum:
+from django.db.models import Sum, Value
+Product.objects.aggregate(
+    on_sale=Sum(Case(When(on_sale=True, then=1), default=0, output_field=IntegerField()))
+)
+# Both produce the same SQL semantics. Use option A — shorter, clearer.</code></pre></div>
+
+  <h3>Computed display name with fallback</h3>
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Value
+from django.db.models.functions import Coalesce, NullIf, Concat
+
+# NullIf(x, '') treats an empty string as NULL so Coalesce can skip it
+User.objects.annotate(
+    display=Coalesce(
+        NullIf(Concat('first_name', Value(' '), 'last_name'), Value(' ')),
+        NullIf('username', Value('')),
+        Value('Anonymous'),
+    )
+)</code></pre></div>
+
+  <h3>Top performer per partition</h3>
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Window, F
+from django.db.models.functions import RowNumber, Rank
+
+# The single highest-paid employee per department:
+ranked = Employee.objects.annotate(
+    rn=Window(
+        expression=RowNumber(),
+        partition_by=[F('department_id')],
+        order_by=F('salary').desc(),
+    )
+)
+top_ids = ranked.filter(rn=1).values('id')   # window in subquery
+Employee.objects.filter(id__in=top_ids)</code></pre></div>
+
+  <!-- SECTION 10 -->
+  <h2>10. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Order priority label</summary>
+    <div class="exercise-body">
+      <p>Annotate each <code>Order</code> with a <code>priority</code> string: 'rush' if total &gt;= 1000 OR customer.is_vip, 'normal' if total &gt;= 100, else 'low'. Order by priority (rush first), then by total descending.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Case, When, Value, Q, CharField, IntegerField
+
+priority_text = Case(
+    When(Q(total__gte=1000) | Q(customer__is_vip=True), then=Value('rush')),
+    When(total__gte=100, then=Value('normal')),
+    default=Value('low'),
+    output_field=CharField(),
+)
+
+priority_rank = Case(
+    When(priority='rush',   then=Value(1)),
+    When(priority='normal', then=Value(2)),
+    default=Value(3),
+    output_field=IntegerField(),
+)
+
+Order.objects.annotate(
+    priority=priority_text
+).annotate(
+    p_rank=priority_rank
+).order_by('p_rank', '-total')</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Revenue per customer with zero fallback</summary>
+    <div class="exercise-body">
+      <p>List every customer with their lifetime revenue (sum of Order.total). Customers with no orders should appear with revenue = 0.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Sum, DecimalField
+from django.db.models.functions import Coalesce
+from decimal import Decimal
+
+Customer.objects.annotate(
+    revenue=Coalesce(
+        Sum('orders__total'),
+        Decimal('0'),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+).order_by('-revenue')</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Rank products within their category by price</summary>
+    <div class="exercise-body">
+      <p>For each product, annotate its rank by price (highest = 1) within its category. Ties should share a rank (Rank, not DenseRank).</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Window, F
+from django.db.models.functions import Rank
+
+Product.objects.annotate(
+    cat_price_rank=Window(
+        expression=Rank(),
+        partition_by=[F('category_id')],
+        order_by=F('price').desc(),
+    )
+)</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 11 -->
+  <h2>11. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Push Logic to the Database</div>
+    <p>The unifying theme across <code>Case</code>, <code>Coalesce</code>, <code>Cast</code>, and window functions: do the work once, in SQL, over the entire result set — instead of N times in Python. This buys you correctness (no off-by-one between fetch and process), atomicity (the values are consistent with the snapshot the DB read), and performance (no row-by-row round-trip).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — When to Reach for Window Functions</div>
+    <p>Whenever you need a per-row result that depends on other rows: row numbers within a group, running totals, "compare to the previous row", percentiles, top-N-per-group. The classic interview phrasing: "Top 3 salaries per department". The classic ORM answer: <code>Window(RowNumber(), partition_by=[dept], order_by=-salary)</code> + filter on the rank in a subquery.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why Coalesce on Aggregations</div>
+    <p>An empty <code>Sum()</code> returns <code>None</code>, not <code>0</code>. Most application code chokes on <code>None</code> in arithmetic, formatting, or JSON serialization. <code>Coalesce(Sum(...), 0)</code> is a defensive default. Be ready to mention the <code>output_field</code> requirement when mixing types (Coalesce of a DecimalField with a Value(0) needs you to say which).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Case vs filter= in Aggregations</div>
+    <p>Both can implement conditional aggregates, but the modern preferred form is <code>Count('id', filter=Q(...))</code> — shorter, generates a FILTER clause on PostgreSQL (most efficient). <code>Sum(Case(When(...), default=0))</code> is the older portable form. Senior engineers know both because they'll inherit a codebase using either style.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li><code>Case(When(...), default=..., output_field=...)</code> = SQL CASE WHEN. For branching, labeling, custom ordering.</li>
+      <li><code>Coalesce(a, b, c, ...)</code> = first non-null. Defend against empty aggregations returning None.</li>
+      <li><code>Cast(expr, output_field=...)</code> = explicit type conversion at the SQL level.</li>
+      <li><code>Concat</code>, <code>Lower</code>, <code>Upper</code>, <code>Length</code>, <code>Substr</code>, <code>Replace</code>, <code>Trim</code> — DB-level string ops.</li>
+      <li><code>Round</code>, <code>Abs</code>, <code>Power</code>, <code>Mod</code>, <code>Sqrt</code>, <code>Floor</code>, <code>Ceil</code> — math.</li>
+      <li><code>ExpressionWrapper(expr, output_field=...)</code> — when arithmetic mixes types.</li>
+      <li><code>TruncDate</code>/<code>TruncMonth</code>, <code>ExtractYear</code>/<code>ExtractWeekDay</code>, <code>Now()</code> — date math.</li>
+      <li><code>Window</code> + <code>RowNumber</code>/<code>Rank</code>/<code>DenseRank</code>/<code>Lag</code>/<code>Lead</code>/<code>Sum</code> — row-relative analytics.</li>
+      <li>Window expressions can't appear in WHERE — wrap in a subquery to filter on the rank.</li>
+      <li>Set <code>output_field</code> whenever Django can't infer a single result type.</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

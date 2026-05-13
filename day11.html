@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 11 — Transactions &amp; Bulk Operations | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#818cf8; --accent-dim:#3730a3;
+    --amber:#f59e0b; --amber-bg:#1c1507; --amber-border:#78350f;
+    --red:#f87171; --red-bg:#1c0707; --red-border:#7f1d1d;
+    --blue:#60a5fa; --blue-bg:#070f1c; --blue-border:#1e3a5f;
+    --green:#4ade80; --green-bg:#062014; --green-border:#14532d;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.7; }
+  nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a { color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; color: var(--text); margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+  .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .code-wrap { position: relative; margin: 1.25rem 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .code-wrap pre { margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto; background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; line-height: 1.65; }
+  .copy-btn { position: absolute; top: 0.6rem; right: 0.6rem; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10; }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+  .callout.good { background: var(--green-bg); border: 1px solid var(--green-border); color: #86efac; }
+  .callout.good .callout-title { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th { background: var(--surface2); color: var(--accent); font-weight: 600; padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+  code:not(pre code) { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px; }
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+  summary { padding: 1rem 1.25rem; cursor: pointer; font-weight: 600; color: var(--text); font-size: 0.95rem; user-select: none; list-style: none; display: flex; align-items: center; gap: 0.6rem; }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+  .solution-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem; }
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+  .concept-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+  .concept-card h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--accent); margin-bottom: 0.5rem; font-weight: 600; }
+  .concept-card p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; } main { padding: 1.5rem 1rem 4rem; }
+    .concept-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 11 of 14</span>
+  <div class="nav-links">
+    <a href="day10.html">← Day 10</a>
+    <a href="day12.html">Day 12 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Transactions &amp; Bulk Operations</h1>
+  <p class="subtitle">Make sure your writes either all succeed or all roll back. Insert and update thousands of rows in milliseconds. Lock rows safely under concurrency.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Use <code>transaction.atomic()</code> as a context manager and a decorator</li>
+      <li>Nest <code>atomic()</code> blocks safely with savepoints</li>
+      <li>Lock rows for concurrent updates with <code>select_for_update()</code></li>
+      <li>Insert and update thousands of rows efficiently with <code>bulk_create()</code> and <code>bulk_update()</code></li>
+      <li>Use <code>on_commit()</code> to defer side effects until the transaction succeeds</li>
+    </ul>
+  </div>
+
+  <div class="concept-cards">
+    <div class="concept-card">
+      <h4>Transaction</h4>
+      <p>An <strong>all-or-nothing</strong> unit of database work. Either every statement commits, or every statement rolls back. Django gives you <code>atomic()</code> to manage them.</p>
+    </div>
+    <div class="concept-card">
+      <h4>Bulk operation</h4>
+      <p>A <strong>single SQL statement</strong> that touches many rows. Replaces loops of <code>.save()</code>/<code>.create()</code> with one round-trip — orders of magnitude faster.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. atomic() — The Core Primitive</h2>
+  <p>Django wraps everything in <code>transaction.atomic()</code> when you need integrity guarantees. Inside the block, if any exception escapes, the entire block is rolled back — Django never half-commits.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db import transaction
+
+# --- As a context manager ---
+def transfer(from_acc, to_acc, amount):
+    with transaction.atomic():
+        from_acc.balance -= amount
+        from_acc.save()
+        to_acc.balance += amount
+        to_acc.save()
+        # If anything below raises, BOTH saves roll back.
+        verify_invariant(from_acc, to_acc)   # raises → rollback
+
+# --- As a decorator ---
+@transaction.atomic
+def create_order(user, items):
+    order = Order.objects.create(user=user)
+    for item in items:
+        OrderItem.objects.create(order=order, **item)
+    return order
+# Any exception inside → entire view rolls back, no half-created order.
+
+# --- Manually rolling back without an exception ---
+with transaction.atomic():
+    if some_condition_fails():
+        transaction.set_rollback(True)
+    # block exits cleanly but no commit happens
+    # NOTE: code after set_rollback(True) and before block exit still runs!
+    # — but no DB changes are committed.</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Django's Default Transaction Mode</div>
+    By default, Django runs in <strong>autocommit mode</strong>: every <code>save()</code> commits immediately. <code>atomic()</code> opens a transaction explicitly. You can also set <code>ATOMIC_REQUESTS = True</code> in your DATABASES config to wrap every HTTP request in a transaction — convenient for simple apps but it holds DB connections longer and can hurt throughput.
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2>2. Nested atomic() &amp; Savepoints</h2>
+  <p>Nesting <code>atomic()</code> blocks is supported. The outer block is the real transaction; inner blocks become savepoints. An inner failure rolls back to the savepoint without aborting the outer transaction — if the outer code catches the error.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db import transaction, IntegrityError
+
+@transaction.atomic
+def process_batch(items):
+    succeeded = []
+    failed = []
+    for item in items:
+        try:
+            with transaction.atomic():           # SAVEPOINT
+                Order.objects.create(**item)
+            succeeded.append(item)
+        except IntegrityError:
+            # Only the inner savepoint rolled back.
+            # The outer transaction is still alive — succeeded ones stay.
+            failed.append(item)
+    # When the outer @atomic returns, everything in `succeeded` commits.
+    return succeeded, failed</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ Don't Catch Exceptions Across atomic() Without Nesting</div>
+    Once an exception bubbles inside an atomic block, the transaction is broken — you can't run more queries on it. Any subsequent query raises <code>TransactionManagementError</code>. The fix: wrap the risky operation in a <em>nested</em> <code>atomic()</code> (savepoint), so you can catch the inner failure and continue.
+  </div>
+
+  <!-- SECTION 3 -->
+  <h2>3. on_commit() — Defer Side Effects</h2>
+  <p>If you trigger an external side effect (email, Celery task, webhook) inside a transaction, you risk firing it for a transaction that ends up rolling back. <code>transaction.on_commit()</code> registers a callback that only runs if the surrounding transaction successfully commits.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db import transaction
+
+@transaction.atomic
+def signup(user_data):
+    user = User.objects.create(**user_data)
+    send_welcome_email.delay(user.id)
+    # ❌ PROBLEM: if the transaction rolls back below, the email task still ran.
+    # Worse: the Celery worker picks up user.id before the row is committed,
+    # then can't find it and crashes.
+
+    # ✓ Correct: defer it to after commit
+    transaction.on_commit(lambda: send_welcome_email.delay(user.id))
+
+    create_user_profile(user)   # raises → rollback → email is NOT sent</code></pre></div>
+
+  <div class="callout good">
+    <div class="callout-title">✓ Rule</div>
+    Any side effect that depends on data being durably saved — Celery tasks, email, webhooks, cache invalidation, search indexing — should be inside <code>transaction.on_commit()</code>. Cheap insurance against very confusing bugs in production.
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. select_for_update() — Row-Level Locking</h2>
+  <p>When two requests update the same row concurrently, the last write wins — you can silently lose data. <code>select_for_update()</code> takes a row lock for the duration of the transaction, forcing other transactions to wait.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db import transaction
+
+@transaction.atomic
+def withdraw(account_id, amount):
+    # Lock the row until this transaction commits.
+    account = Account.objects.select_for_update().get(id=account_id)
+    if account.balance &lt; amount:
+        raise InsufficientFunds()
+    account.balance -= amount
+    account.save()
+    # Another request calling withdraw on the same account_id will block here
+    # at .get() until this transaction commits or rolls back.
+
+# --- Lock the rows you'll modify, NOT the whole table ---
+# Locking too widely is a contention magnet. Be specific.
+
+# --- nowait & skip_locked for advanced patterns ---
+# nowait: raise immediately if the row is locked by someone else
+qs = Account.objects.select_for_update(nowait=True).filter(id=1)
+
+# skip_locked: silently skip rows that are locked (great for queue patterns)
+@transaction.atomic
+def claim_job():
+    job = Job.objects.select_for_update(skip_locked=True).filter(
+        status='pending'
+    ).first()
+    if job:
+        job.status = 'in_progress'
+        job.save()
+    return job</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ select_for_update() Requires a Transaction</div>
+    Calling <code>select_for_update()</code> outside an atomic block raises <code>TransactionManagementError</code>. The lock has no meaning without a transaction — it's released the moment the connection commits, which in autocommit mode is immediately.
+  </div>
+
+  <!-- SECTION 5 -->
+  <h2>5. bulk_create() — Fast Inserts</h2>
+  <p>A loop of <code>.create()</code> calls runs one <code>INSERT</code> per row — 1000 rows = 1000 round-trips. <code>bulk_create()</code> issues one <code>INSERT</code> with many <code>VALUES</code> tuples — often 50–100x faster.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- The slow way ---
+for i in range(1000):
+    Tag.objects.create(name=f'tag-{i}')
+# → 1000 INSERTs, 1000 round-trips. Even on localhost: hundreds of ms.
+
+# --- The fast way ---
+Tag.objects.bulk_create([
+    Tag(name=f'tag-{i}') for i in range(1000)
+])
+# → 1 INSERT statement (or a handful, batched). Single-digit ms.
+
+# --- Batch size for very large inputs ---
+Tag.objects.bulk_create(
+    [Tag(name=f'tag-{i}') for i in range(100_000)],
+    batch_size=1000
+)
+# Issues 100 INSERT statements of 1000 rows each — avoids hitting
+# SQL parameter limits (esp. on PostgreSQL — default 65535).
+
+# --- Skip rows that violate unique constraints ---
+Tag.objects.bulk_create(
+    [Tag(name='unique-1'), Tag(name='unique-2'), Tag(name='already-exists')],
+    ignore_conflicts=True
+)
+# PostgreSQL: ON CONFLICT DO NOTHING — duplicates are silently skipped.
+
+# --- Update on conflict (UPSERT) — Django 4.1+ ---
+Tag.objects.bulk_create(
+    [Tag(slug='django', name='Django Framework')],
+    update_conflicts=True,
+    unique_fields=['slug'],
+    update_fields=['name'],
+)</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — bulk_create Caveats</div>
+    <ul>
+      <li><strong>save()</strong> and <strong>pre_save</strong>/<strong>post_save</strong> signals are not fired. Auto fields like <code>auto_now</code> still work; custom logic in <code>save()</code> does not.</li>
+      <li>Primary keys are not set on the in-memory objects after the call, except on PostgreSQL (or when <code>can_return_rows_from_bulk_insert</code> is supported).</li>
+      <li>Doesn't work with multi-table inheritance.</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 6 -->
+  <h2>6. bulk_update() — Fast Updates</h2>
+  <p><code>bulk_update()</code> updates many rows in one statement using a CASE WHEN per field. Great for syncing computed values, reordering, or re-tagging a batch.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- Update 1000 rows in one query ---
+products = list(Product.objects.all()[:1000])
+for p in products:
+    p.price = p.price * Decimal('1.05')   # 5% price increase
+
+Product.objects.bulk_update(products, fields=['price'])
+# SQL (approximately):
+# UPDATE product SET price = CASE id
+#   WHEN 1 THEN 10.50
+#   WHEN 2 THEN 21.00
+#   ...
+# END
+# WHERE id IN (1, 2, ...)
+
+# --- With batch_size ---
+Product.objects.bulk_update(products, fields=['price'], batch_size=500)
+
+# --- Updating computed values (consider .update() with F() instead) ---
+# If your update is a simple expression of existing fields, prefer .update()
+# with F() — it's a single UPDATE without enumerating each row:
+Product.objects.update(price=F('price') * Decimal('1.05'))
+# Use bulk_update() only when the new values are heterogeneous and known per-row.</code></pre></div>
+
+  <!-- SECTION 7 -->
+  <h2>7. .update() with F() — When You Don't Need bulk_update</h2>
+  <p>If every row gets the same expression-based update, <code>.update()</code> + <code>F()</code> is the cleanest, fastest path. It generates a single <code>UPDATE</code> that runs entirely on the database — no Python-side iteration.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import F
+
+# Increment view count on a post
+Post.objects.filter(id=42).update(views=F('views') + 1)
+# UPDATE post SET views = views + 1 WHERE id = 42
+# Race-condition free: the increment happens at the DB level, atomically.
+
+# Bulk discount on all sale items
+Product.objects.filter(on_sale=True).update(
+    price=F('price') * Decimal('0.9')
+)
+
+# Conditional update with Case/When (see Day 12)
+from django.db.models import Case, When, Value
+Product.objects.update(
+    tier=Case(
+        When(price__lt=10,  then=Value('budget')),
+        When(price__lt=100, then=Value('mid')),
+        default=Value('premium'),
+    )
+)</code></pre></div>
+
+  <!-- SECTION 8 -->
+  <h2>8. ATOMIC_REQUESTS — Per-Request Transactions</h2>
+  <p>Setting <code>ATOMIC_REQUESTS = True</code> in your database config wraps every HTTP view in an atomic block. Pros: simple, prevents partial writes from view errors. Cons: holds the DB connection open for the entire request (including template rendering), reducing throughput.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># settings.py
+DATABASES = {
+    'default': {
+        'ENGINE':   'django.db.backends.postgresql',
+        'NAME':     'mydb',
+        # ...
+        'ATOMIC_REQUESTS': True,   # every request wrapped in transaction.atomic()
+    },
+}
+
+# To opt a specific view OUT of the per-request transaction:
+from django.db import transaction
+
+@transaction.non_atomic_requests
+def my_view(request):
+    ...   # this view runs in autocommit mode, even with ATOMIC_REQUESTS=True</code></pre></div>
+
+  <!-- SECTION 9 -->
+  <h2>9. Transaction Isolation — A Brief Word</h2>
+  <p>The database, not Django, decides isolation level. The default for PostgreSQL is <em>read committed</em>; for MySQL/InnoDB it's <em>repeatable read</em>. These differ in subtle ways — most relevant for "phantom read" and "lost update" scenarios. For most apps, <code>select_for_update()</code> inside <code>atomic()</code> is enough; raise the isolation level only if you've measured a specific anomaly.</p>
+
+  <table>
+    <thead>
+      <tr><th>Level</th><th>Prevents</th><th>Doesn't prevent</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Read uncommitted</td><td>(nothing useful)</td><td>Dirty reads, non-repeatable reads, phantoms</td></tr>
+      <tr><td>Read committed (PG default)</td><td>Dirty reads</td><td>Non-repeatable reads, phantoms</td></tr>
+      <tr><td>Repeatable read (MySQL default)</td><td>Dirty + non-repeatable reads</td><td>Phantoms (mostly)</td></tr>
+      <tr><td>Serializable</td><td>All anomalies</td><td>Throughput (more retries needed)</td></tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 10 -->
+  <h2>10. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Safely transfer money between accounts</summary>
+    <div class="exercise-body">
+      <p>Implement <code>transfer(from_id, to_id, amount)</code>. It must (a) be atomic, (b) lock both rows to prevent races, (c) verify both accounts exist and have sufficient funds, and (d) defer a "transfer completed" notification until commit.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db import transaction
+from django.core.exceptions import ValidationError
+
+@transaction.atomic
+def transfer(from_id, to_id, amount):
+    if from_id == to_id:
+        raise ValidationError("Cannot transfer to the same account.")
+    # Lock in a consistent order to avoid deadlocks
+    ids = sorted([from_id, to_id])
+    accounts = {
+        a.id: a for a in Account.objects.select_for_update().filter(id__in=ids)
+    }
+    src, dst = accounts[from_id], accounts[to_id]
+    if src.balance &lt; amount:
+        raise ValidationError("Insufficient funds.")
+    src.balance -= amount
+    dst.balance += amount
+    src.save(update_fields=['balance'])
+    dst.save(update_fields=['balance'])
+
+    transaction.on_commit(
+        lambda: notify_transfer.delay(from_id, to_id, str(amount))
+    )</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Import 50,000 rows from a CSV</summary>
+    <div class="exercise-body">
+      <p>Given an iterable of dicts (each a row), efficiently insert them into a <code>Product</code> table. Handle duplicates on <code>sku</code> by skipping them.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from itertools import islice
+
+def import_products(rows, batch_size=1000):
+    iterator = iter(rows)
+    total = 0
+    while True:
+        batch = list(islice(iterator, batch_size))
+        if not batch:
+            break
+        Product.objects.bulk_create(
+            [Product(**r) for r in batch],
+            ignore_conflicts=True,   # skip duplicate SKUs
+            batch_size=batch_size,
+        )
+        total += len(batch)
+    return total
+
+# 50,000 rows → 50 INSERTs of 1000 rows each.
+# Wall time: seconds, not minutes.</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Queue worker picking up the next job atomically</summary>
+    <div class="exercise-body">
+      <p>You're building a tiny task queue. Worker pods call <code>claim_next_job()</code>. Exactly one worker should claim each pending job, even with 10 workers racing for the same one.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db import transaction
+
+@transaction.atomic
+def claim_next_job():
+    job = Job.objects.select_for_update(
+        skip_locked=True
+    ).filter(status='pending').order_by('created_at').first()
+
+    if job is None:
+        return None
+
+    job.status = 'in_progress'
+    job.started_at = timezone.now()
+    job.save(update_fields=['status', 'started_at'])
+    return job
+
+# skip_locked makes each worker grab a DIFFERENT row — no contention, no waiting.
+# The row is locked for the duration of the transaction, then committed.</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 11 -->
+  <h2>11. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why atomic() Matters</div>
+    <p>The classic example: a money transfer. Two <code>save()</code> calls — one for each account. Without a transaction, a crash between them leaves the system inconsistent: the money has been debited but not credited. <code>transaction.atomic()</code> guarantees both saves commit together or both roll back. Anything multi-step that must be consistent — order creation, account changes, audit log writes — belongs in an atomic block.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Lost Update &amp; select_for_update</div>
+    <p>Two requests read the same row, both compute a new value in Python, both write. The second write overwrites the first — you've lost an update. The fix is row-level locking: <code>Account.objects.select_for_update().get(id=...)</code> inside an atomic block makes the second request wait for the first to commit. Alternative: use an atomic SQL expression (<code>.update(balance=F('balance')-amount)</code>) so the math happens at the database level.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — bulk_create vs Looping create</div>
+    <p>One <code>INSERT</code> with N rows vs N <code>INSERT</code>s. Round-trip latency dominates: even on localhost, 1000 separate inserts can take a couple of seconds; <code>bulk_create</code> finishes in tens of ms. Always reach for it when ingesting CSVs, generating fixtures, or backfilling. Caveats to mention: <code>save()</code> isn't called, <code>post_save</code> signals don't fire, and PKs may not be populated on the returned objects (DB-dependent).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — on_commit() for Side Effects</div>
+    <p>"Where do you fire your Celery task — in the view, or in <code>on_commit</code>?" In <code>on_commit</code>. If you queue the task before the transaction commits, the worker can pick it up before the row is visible (or at all, if the transaction rolls back). The classic symptom: a flaky <code>DoesNotExist</code> error in your task that disappears on retry.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li><code>transaction.atomic()</code> = all-or-nothing block. Use as context manager or decorator.</li>
+      <li>Nested <code>atomic()</code> = savepoint; catch errors inside without breaking the outer transaction.</li>
+      <li><code>select_for_update()</code> takes a row lock — must be inside an atomic block.</li>
+      <li><code>nowait=True</code> / <code>skip_locked=True</code> for non-blocking lock attempts (queue patterns).</li>
+      <li><code>transaction.on_commit()</code> defers side effects (Celery, email, webhooks) until commit succeeds.</li>
+      <li><code>bulk_create([...])</code> = one INSERT for many rows. Use <code>batch_size</code> for very large input.</li>
+      <li><code>ignore_conflicts=True</code> / <code>update_conflicts=True</code> for upsert-style bulk inserts.</li>
+      <li><code>bulk_update([...], fields=[...])</code> = one UPDATE with CASE WHEN per field.</li>
+      <li>For uniform expression updates, <code>.update(field=F('field')+1)</code> is faster than <code>bulk_update</code>.</li>
+      <li><code>ATOMIC_REQUESTS=True</code> wraps each view in a transaction — convenient but holds connections longer.</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

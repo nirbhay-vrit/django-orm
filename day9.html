@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 9 — Custom Managers &amp; QuerySets | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#818cf8; --accent-dim:#3730a3;
+    --amber:#f59e0b; --amber-bg:#1c1507; --amber-border:#78350f;
+    --red:#f87171; --red-bg:#1c0707; --red-border:#7f1d1d;
+    --blue:#60a5fa; --blue-bg:#070f1c; --blue-border:#1e3a5f;
+    --green:#4ade80; --green-bg:#062014; --green-border:#14532d;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.7; }
+  nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a { color: var(--accent); text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; color: var(--text); margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+  .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+  .objectives h3 { margin-top: 0; margin-bottom: 0.75rem; color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .code-wrap { position: relative; margin: 1.25rem 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .code-wrap pre { margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto; background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; line-height: 1.65; }
+  .copy-btn { position: absolute; top: 0.6rem; right: 0.6rem; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; z-index: 10; }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+  .callout.good { background: var(--green-bg); border: 1px solid var(--green-border); color: #86efac; }
+  .callout.good .callout-title { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th { background: var(--surface2); color: var(--accent); font-weight: 600; padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+  code:not(pre code) { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px; }
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+  summary { padding: 1rem 1.25rem; cursor: pointer; font-weight: 600; color: var(--text); font-size: 0.95rem; user-select: none; list-style: none; display: flex; align-items: center; gap: 0.6rem; }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+  .solution-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem; }
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+  .concept-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+  .concept-card h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--accent); margin-bottom: 0.5rem; font-weight: 600; }
+  .concept-card p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; } main { padding: 1.5rem 1rem 4rem; }
+    .concept-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 9 of 14</span>
+  <div class="nav-links">
+    <a href="day8.html">← Day 8</a>
+    <a href="day10.html">Day 10 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Custom Managers &amp; QuerySets</h1>
+  <p class="subtitle">Move query logic off the views and into the model. Build a fluent, chainable, reusable query API your team will actually want to use.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>The difference between a Manager and a QuerySet — and why most code should live on the QuerySet</li>
+      <li>Build chainable custom methods with <code>QuerySet.as_manager()</code></li>
+      <li>Override <code>get_queryset()</code> to apply a global filter to a model</li>
+      <li>Run multiple managers on one model (e.g. <code>objects</code> + <code>published</code>)</li>
+      <li>Soft-delete pattern: a textbook use case for custom managers</li>
+    </ul>
+  </div>
+
+  <div class="concept-cards">
+    <div class="concept-card">
+      <h4>Manager</h4>
+      <p>The <strong>entry point</strong> from the model to the database. <code>Model.objects</code> is the default. Attached to the model class — its methods are called like <code>Article.objects.published()</code>.</p>
+    </div>
+    <div class="concept-card">
+      <h4>QuerySet</h4>
+      <p>A <strong>lazy, chainable</strong> SQL builder. Methods like <code>.filter()</code> return new QuerySets. Custom QuerySet methods are also chainable, so they compose cleanly.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. The Default Manager</h2>
+  <p>Every Django model gets a default manager named <code>objects</code> automatically. It's an instance of <code>django.db.models.Manager</code>, and its main job is to return a fresh QuerySet via <code>get_queryset()</code>.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db import models
+
+class Article(models.Model):
+    title  = models.CharField(max_length=200)
+    status = models.CharField(max_length=20, default='draft')
+    # Django adds this implicitly:
+    # objects = models.Manager()
+
+# Manager methods almost always delegate to a QuerySet:
+Article.objects.all()            # → self.get_queryset()
+Article.objects.filter(...)      # → self.get_queryset().filter(...)
+Article.objects.create(...)      # → creates and saves a new instance</code></pre></div>
+
+  <!-- SECTION 2 -->
+  <h2>2. Subclassing Manager — The Old Way</h2>
+  <p>The traditional way to add custom query methods is to subclass <code>Manager</code> and add methods that return querysets. It works, but it has a serious flaw: methods are not chainable.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class ArticleManager(models.Manager):
+    def published(self):
+        return self.get_queryset().filter(status='published')
+
+    def by_author(self, author):
+        return self.get_queryset().filter(author=author)
+
+
+class Article(models.Model):
+    title  = models.CharField(max_length=200)
+    status = models.CharField(max_length=20)
+    author = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+
+    objects = ArticleManager()
+
+
+# Usage:
+Article.objects.published()
+Article.objects.by_author(some_user)
+
+# ❌ But you CAN'T chain them:
+Article.objects.published().by_author(some_user)
+# → AttributeError: 'QuerySet' object has no attribute 'by_author'
+# Because published() returns a plain QuerySet, not your custom manager.</code></pre></div>
+
+  <!-- SECTION 3 -->
+  <h2>3. Custom QuerySet + as_manager() — The Modern Way</h2>
+  <p>Define your custom methods on a <code>QuerySet</code> subclass and convert it to a Manager with <code>.as_manager()</code>. Every method returns a queryset of the same class, so chaining Just Works.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class ArticleQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(status='published')
+
+    def draft(self):
+        return self.filter(status='draft')
+
+    def by_author(self, author):
+        return self.filter(author=author)
+
+    def recent(self, days=30):
+        from django.utils import timezone
+        from datetime import timedelta
+        cutoff = timezone.now() - timedelta(days=days)
+        return self.filter(created_at__gte=cutoff)
+
+
+class Article(models.Model):
+    title      = models.CharField(max_length=200)
+    status     = models.CharField(max_length=20)
+    author     = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = ArticleQuerySet.as_manager()
+
+
+# ✓ Fully chainable:
+Article.objects.published().by_author(user).recent(7)
+# SQL: SELECT ... WHERE status='published' AND author_id=? AND created_at >= ?
+
+# Equivalent to .all() returning your custom QuerySet:
+type(Article.objects.all())              # ArticleQuerySet
+type(Article.objects.filter(id__gt=10))  # ArticleQuerySet</code></pre></div>
+
+  <div class="callout good">
+    <div class="callout-title">✓ Why This Wins</div>
+    Every method returns an instance of <code>ArticleQuerySet</code>, so the next method in the chain finds your custom methods on it. You also get one source of truth for query logic — it's reusable in views, admin actions, management commands, and tests.
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. Mixing Manager and QuerySet Methods</h2>
+  <p>What if you want some methods to <em>only</em> be callable on the manager (not chained from a queryset)? Use <code>Manager.from_queryset()</code> and add manager-only methods to the manager class.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class ArticleQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(status='published')
+
+
+class ArticleManager(models.Manager.from_queryset(ArticleQuerySet)):
+    """Inherits .published() from the queryset, plus has its own methods."""
+
+    def create_draft(self, title, author):
+        # Convenience constructor — doesn't make sense on a queryset
+        return self.create(title=title, author=author, status='draft')
+
+
+class Article(models.Model):
+    # ...
+    objects = ArticleManager()
+
+
+# Chainable queryset method:
+Article.objects.published().filter(featured=True)
+
+# Manager-only method:
+Article.objects.create_draft('My title', request.user)
+# Article.objects.filter(...).create_draft(...)  ← doesn't exist on QS</code></pre></div>
+
+  <!-- SECTION 5 -->
+  <h2>5. Overriding get_queryset() — Global Filters</h2>
+  <p>If you override <code>get_queryset()</code> on a manager, every query starting from that manager gets the filter applied. This is how you implement soft-delete, multi-tenancy default scopes, or "active only" managers.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class PublishedArticleManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(status='published')
+
+
+class Article(models.Model):
+    title  = models.CharField(max_length=200)
+    status = models.CharField(max_length=20, default='draft')
+
+    objects   = models.Manager()                 # default — sees everything
+    published = PublishedArticleManager()        # only published rows
+
+
+# Two views of the same table:
+Article.objects.all().count()    # 1000  (all rows)
+Article.published.all().count()  # 320   (only WHERE status='published')
+
+Article.published.filter(author=user)  # Filter still has the global WHERE applied</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — The First Manager Defined is the "Default"</div>
+    Django uses the first manager declared in the class as the default for things like related-manager access and migrations. If you want a custom manager to also be the default but keep an unfiltered escape hatch, define <code>objects</code> first as the unfiltered <code>Manager()</code>, or set <code>Meta.default_manager_name</code> explicitly.
+  </div>
+
+  <!-- SECTION 6 -->
+  <h2>6. Multiple Managers — A Classic Pattern</h2>
+  <p>You can attach as many managers as you want. Each one represents a different "view" of the table. Pair this with <code>get_queryset()</code> overrides for clean, intent-revealing queries.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class PublishedManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(status='published', is_deleted=False)
+
+class DraftManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(status='draft')
+
+class DeletedManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=True)
+
+
+class Article(models.Model):
+    title      = models.CharField(max_length=200)
+    status     = models.CharField(max_length=20, default='draft')
+    is_deleted = models.BooleanField(default=False)
+
+    objects   = models.Manager()        # everything (no filter) — escape hatch
+    live      = PublishedManager()      # published AND not deleted
+    drafts    = DraftManager()
+    trash     = DeletedManager()
+
+
+# Now your views read like English:
+Article.live.all()
+Article.drafts.filter(author=user)
+Article.trash.count()
+Article.objects.all()   # explicitly bypass all the conveniences</code></pre></div>
+
+  <!-- SECTION 7 -->
+  <h2>7. Soft Delete — The Textbook Use Case</h2>
+  <p>Soft-deleted rows stay in the database but are hidden from normal queries. A custom manager makes this transparent to the rest of your code.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.utils import timezone
+
+class SoftDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        # Override the queryset .delete() to set a flag instead of dropping rows
+        return self.update(is_deleted=True, deleted_at=timezone.now())
+
+    def hard_delete(self):
+        return super().delete()
+
+    def alive(self):
+        return self.filter(is_deleted=False)
+
+    def dead(self):
+        return self.filter(is_deleted=True)
+
+
+class SoftDeleteManager(models.Manager.from_queryset(SoftDeleteQuerySet)):
+    def get_queryset(self):
+        # Hide soft-deleted rows by default
+        return super().get_queryset().filter(is_deleted=False)
+
+
+class AllObjectsManager(models.Manager.from_queryset(SoftDeleteQuerySet)):
+    """No filtering — for admin / cleanup / restoration."""
+    pass
+
+
+class Article(models.Model):
+    title       = models.CharField(max_length=200)
+    is_deleted  = models.BooleanField(default=False)
+    deleted_at  = models.DateTimeField(null=True, blank=True)
+
+    objects     = SoftDeleteManager()      # hides soft-deleted
+    all_objects = AllObjectsManager()      # sees everything
+
+    def delete(self, *args, **kwargs):
+        # Instance-level delete also soft-deletes
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=['is_deleted', 'deleted_at'])
+
+
+# Usage:
+Article.objects.all()           # only non-deleted
+Article.objects.count()         # only non-deleted
+article.delete()                # soft delete — row still in DB
+
+Article.all_objects.dead()      # the deleted rows
+Article.all_objects.filter(id=1).hard_delete()  # actually DROP it</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ Soft Delete Gotchas</div>
+    <ul>
+      <li>Unique constraints don't know about soft-deleted rows. <code>email</code> being unique blocks re-using a soft-deleted user's email. Use a partial unique index: <code>UniqueConstraint(fields=['email'], condition=Q(is_deleted=False))</code>.</li>
+      <li>Cascades through ForeignKey use the database default manager, which means soft-deleted parents may still cascade-delete their children. Use <code>on_delete=models.PROTECT</code> or implement signals carefully.</li>
+      <li>Aggregations and counts via related managers (<code>author.articles.count()</code>) bypass your custom manager by default.</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 8 -->
+  <h2>8. use_for_related_fields and Related Managers</h2>
+  <p>By default, related managers (<code>author.articles</code>) use the model's <strong>default manager</strong> (the first one declared), <em>not</em> the unfiltered base Manager. This bites people more often than they expect.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class Article(models.Model):
+    author      = models.ForeignKey(User, related_name='articles', on_delete=models.CASCADE)
+    is_deleted  = models.BooleanField(default=False)
+
+    objects     = SoftDeleteManager()   # this is the default — hides soft-deleted
+    all_objects = models.Manager()
+
+
+user.articles.all()
+# This uses the DEFAULT manager (SoftDeleteManager) → soft-deleted articles are hidden.
+# That's usually what you want for soft-delete; it's a footgun for other cases.
+
+# To set a different default explicitly:
+class Article(models.Model):
+    class Meta:
+        default_manager_name = 'all_objects'
+
+user.articles.all()   # now uses all_objects — soft-deleted included</code></pre></div>
+
+  <!-- SECTION 9 -->
+  <h2>9. Composing QuerySet Mixins</h2>
+  <p>If multiple models share query behavior (e.g., several models all need soft-delete, or all have <code>created_at</code>/<code>updated_at</code> filters), keep queryset code DRY with mixins.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class TimestampQuerySetMixin:
+    def created_today(self):
+        from django.utils import timezone
+        return self.filter(created_at__date=timezone.now().date())
+
+    def created_after(self, dt):
+        return self.filter(created_at__gte=dt)
+
+
+class SoftDeleteQuerySetMixin:
+    def alive(self):  return self.filter(is_deleted=False)
+    def dead(self):   return self.filter(is_deleted=True)
+
+
+# Compose them into a concrete QuerySet:
+class ArticleQuerySet(TimestampQuerySetMixin, SoftDeleteQuerySetMixin, models.QuerySet):
+    def published(self):
+        return self.filter(status='published')
+
+
+class Article(models.Model):
+    # ...
+    objects = ArticleQuerySet.as_manager()
+
+# Chain across mixins:
+Article.objects.alive().published().created_today()</code></pre></div>
+
+  <!-- SECTION 10 -->
+  <h2>10. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — A chainable Order queryset</summary>
+    <div class="exercise-body">
+      <p>Given an <code>Order</code> model with <code>status</code>, <code>total</code>, and <code>created_at</code>, build a custom QuerySet with: <code>.completed()</code>, <code>.cancelled()</code>, <code>.high_value(threshold)</code>, and <code>.recent(days)</code>. All chainable.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.utils import timezone
+from datetime import timedelta
+
+class OrderQuerySet(models.QuerySet):
+    def completed(self):       return self.filter(status='completed')
+    def cancelled(self):       return self.filter(status='cancelled')
+    def high_value(self, t=1000): return self.filter(total__gte=t)
+    def recent(self, days=7):
+        return self.filter(created_at__gte=timezone.now() - timedelta(days=days))
+
+
+class Order(models.Model):
+    status     = models.CharField(max_length=20)
+    total      = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = OrderQuerySet.as_manager()
+
+
+# Use:
+Order.objects.completed().high_value(500).recent(30)</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Soft-delete a Document model</summary>
+    <div class="exercise-body">
+      <p>Add soft-delete to a <code>Document</code> model. Default <code>objects</code> manager should hide deleted documents. Provide <code>all_objects</code> for admin access. Calling <code>doc.delete()</code> must NOT remove the row.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.utils import timezone
+
+class DocQS(models.QuerySet):
+    def delete(self):
+        return self.update(is_deleted=True, deleted_at=timezone.now())
+
+
+class ActiveDocManager(models.Manager.from_queryset(DocQS)):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+
+
+class Document(models.Model):
+    title       = models.CharField(max_length=200)
+    is_deleted  = models.BooleanField(default=False)
+    deleted_at  = models.DateTimeField(null=True, blank=True)
+
+    objects     = ActiveDocManager()
+    all_objects = models.Manager.from_queryset(DocQS)()
+
+    def delete(self, *args, **kwargs):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=['is_deleted', 'deleted_at'])
+
+# Check:
+doc = Document.objects.create(title='Hi')
+doc.delete()
+Document.objects.count()        # 0
+Document.all_objects.count()    # 1</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — A reusable PublishableMixin</summary>
+    <div class="exercise-body">
+      <p>Multiple models (Article, Page, Video) all have a <code>status</code> field with values draft/published/archived. Build a single <code>PublishableQuerySetMixin</code> with <code>.published()</code>, <code>.draft()</code>, and <code>.archived()</code> that any of them can mix in.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">class PublishableQuerySetMixin:
+    def published(self): return self.filter(status='published')
+    def draft(self):     return self.filter(status='draft')
+    def archived(self):  return self.filter(status='archived')
+
+
+class ArticleQuerySet(PublishableQuerySetMixin, models.QuerySet): pass
+class PageQuerySet(PublishableQuerySetMixin, models.QuerySet): pass
+class VideoQuerySet(PublishableQuerySetMixin, models.QuerySet):
+    def long(self):  return self.filter(duration__gte=600)
+
+
+class Article(models.Model):
+    status = models.CharField(max_length=20)
+    objects = ArticleQuerySet.as_manager()
+
+class Page(models.Model):
+    status = models.CharField(max_length=20)
+    objects = PageQuerySet.as_manager()
+
+class Video(models.Model):
+    status   = models.CharField(max_length=20)
+    duration = models.IntegerField()
+    objects  = VideoQuerySet.as_manager()
+
+
+Article.objects.published()
+Video.objects.published().long()</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 11 -->
+  <h2>11. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Manager vs QuerySet</div>
+    <p>A Manager is the gateway from a model to the database — every model has one (<code>objects</code> by default). A QuerySet is a lazy, chainable representation of a query. The rule of thumb: <strong>put query logic on the QuerySet, not the Manager</strong>, because QuerySet methods return new QuerySets and stay chainable. Convert to a manager with <code>QuerySet.as_manager()</code>.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Why Manager Subclassing Breaks Chaining</div>
+    <p>If you put <code>.published()</code> on a Manager subclass, it returns a plain QuerySet (not your custom one), so calling <code>.by_author()</code> on the result fails. Defining methods on a QuerySet subclass solves this — each method's return value is still an instance of your subclass, preserving the custom methods. <code>as_manager()</code> bridges the two.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Implementing Soft Delete Correctly</div>
+    <p>Override the model's <code>delete()</code> to flip a flag, override the queryset's <code>.delete()</code> to do a bulk update, give the model two managers (a default one that filters out soft-deleted rows, plus an <code>all_objects</code> escape hatch), and use partial unique constraints so unique fields aren't blocked by soft-deleted rows. Bonus point: explain why cascades and related managers need careful thought.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Default Manager and Related Access</div>
+    <p>The first manager declared on a model is the <em>default</em>. Related managers (<code>user.articles</code>) use the default manager by default — which means any <code>get_queryset()</code> override applies. This is often desirable (soft-delete) but can surprise you (filtering hides rows you assumed were there). Use <code>Meta.default_manager_name</code> to make this explicit.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li>Every model has a default manager <code>objects</code> — it's the entry point to the DB.</li>
+      <li>Define query logic on a custom <code>QuerySet</code> subclass; convert with <code>.as_manager()</code> for chainability.</li>
+      <li>Use <code>Manager.from_queryset(QS)</code> when you want both queryset methods AND manager-only methods.</li>
+      <li>Override <code>get_queryset()</code> on a manager to apply a global filter (soft-delete, "active only", per-tenant).</li>
+      <li>Multiple managers per model is fine and idiomatic — name them by intent (<code>live</code>, <code>drafts</code>, <code>trash</code>).</li>
+      <li>The first manager declared is the default; related-manager access uses it.</li>
+      <li>Soft delete = boolean flag + QS-level delete override + filtered default manager + unfiltered escape-hatch.</li>
+      <li>Compose query logic across models with QuerySet mixins.</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

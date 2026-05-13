@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 4 — Q Objects & F Expressions | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-dim: #3730a3;
+    --amber: #f59e0b;
+    --amber-bg: #1c1507;
+    --amber-border: #78350f;
+    --red: #f87171;
+    --red-bg: #1c0707;
+    --red-border: #7f1d1d;
+    --blue: #60a5fa;
+    --blue-bg: #070f1c;
+    --blue-border: #1e3a5f;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .nav-brand {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .nav-day {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .nav-links a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+
+  .nav-links a:hover {
+    background: var(--surface2);
+    border-color: var(--accent);
+  }
+
+  /* MAIN */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
+  }
+
+  /* HEADINGS */
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin-bottom: 2.5rem;
+  }
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 2.75rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+
+  /* OBJECTIVES */
+  .objectives {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .objectives h3 {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+    color: var(--accent);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .objectives ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .objectives li {
+    color: var(--text);
+    font-size: 0.95rem;
+    padding-left: 1.25rem;
+    position: relative;
+  }
+
+  .objectives li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* CODE BLOCKS */
+  .code-wrap {
+    position: relative;
+    margin: 1.25rem 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .code-wrap pre {
+    margin: 0;
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    background: #1a1d27 !important;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.75rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+    z-index: 10;
+  }
+
+  .copy-btn:hover {
+    background: var(--accent-dim);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  /* CALLOUT BOXES */
+  .callout {
+    border-radius: 8px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.5rem 0;
+    font-size: 0.95rem;
+  }
+
+  .callout-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .callout.interview {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: #fde68a;
+  }
+
+  .callout.interview .callout-title {
+    color: var(--amber);
+  }
+
+  .callout.gotcha {
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    color: #fca5a5;
+  }
+
+  .callout.gotcha .callout-title {
+    color: var(--red);
+  }
+
+  .callout.note {
+    background: var(--blue-bg);
+    border: 1px solid var(--blue-border);
+    color: #93c5fd;
+  }
+
+  .callout.note .callout-title {
+    color: var(--blue);
+  }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.25rem 0;
+    font-size: 0.9rem;
+  }
+
+  th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-weight: 600;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+  }
+
+  td {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+
+  code:not(pre code) {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--surface2);
+    color: var(--accent);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+  }
+
+  /* EXERCISES */
+  details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 1rem 0;
+    overflow: hidden;
+  }
+
+  summary {
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    font-size: 0.95rem;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  summary::before {
+    content: '▶';
+    color: var(--accent);
+    font-size: 0.7rem;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  details[open] summary::before { transform: rotate(90deg); }
+
+  summary:hover { background: var(--surface2); }
+
+  .exercise-body {
+    padding: 0 1.25rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .exercise-body p { margin-top: 1rem; }
+
+  .solution-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    margin-top: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* RECAP */
+  .recap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-top: 2.5rem;
+  }
+
+  .recap h2 {
+    margin-top: 0;
+    border-bottom: none;
+    font-size: 1.1rem;
+  }
+
+  .recap ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .recap li {
+    color: var(--muted);
+    font-size: 0.95rem;
+    padding-left: 1.5rem;
+    position: relative;
+  }
+
+  .recap li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; }
+    main { padding: 1.5rem 1rem 4rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 4 of 14</span>
+  <div class="nav-links">
+    <a href="day3.html">← Day 3</a>
+    <a href="day5.html">Day 5 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Q Objects &amp; F Expressions</h1>
+  <p class="subtitle">Build complex queries that operate at the database level — no Python loops required.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Build complex OR / AND / NOT queries with Q objects</li>
+      <li>Reference field values in queries with F expressions</li>
+      <li>Perform atomic field updates without fetching rows into Python</li>
+      <li>Use F in annotations and cross-field comparisons</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. Why Q Objects?</h2>
+  <p>Django's <code>filter()</code> only supports AND logic when you pass multiple keyword arguments. Every extra kwarg narrows the results further. That covers maybe 60% of real queries.</p>
+  <p>The remaining 40% — OR conditions, NOT conditions, complex nested logic — require <strong>Q objects</strong>. A Q object wraps a filter expression so it can be composed with Python's bitwise operators:</p>
+
+  <table>
+    <thead>
+      <tr><th>Operator</th><th>Meaning</th><th>Example</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>|</code></td><td>OR</td><td><code>Q(a=1) | Q(b=2)</code></td></tr>
+      <tr><td><code>&amp;</code></td><td>AND</td><td><code>Q(a=1) &amp; Q(b=2)</code></td></tr>
+      <tr><td><code>~</code></td><td>NOT</td><td><code>~Q(status='draft')</code></td></tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 2 -->
+  <h2>2. Basic Q Usage</h2>
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import Q
+
+# Simple OR — products that are published OR featured
+Product.objects.filter(Q(status='published') | Q(is_featured=True))
+
+# AND — same as chaining kwargs, but explicit
+Product.objects.filter(Q(status='published') &amp; Q(price__lt=50))
+
+# NOT — everything except drafts
+Product.objects.filter(~Q(status='draft'))
+
+# Mixed: Q expression OR'd together, then AND'd with a plain kwarg
+# The plain kwarg always AND-combines with the entire Q expression
+Product.objects.filter(
+    Q(status='published') | Q(is_featured=True),
+    price__lt=100  # ANDed with the whole Q result
+)</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Operator Precedence</div>
+    Python evaluates <code>&amp;</code> before <code>|</code>, just like multiplication before addition. Use parentheses when you need to control grouping: <code>(Q(a=1) | Q(b=2)) &amp; Q(c=3)</code>.
+  </div>
+
+  <!-- SECTION 3 -->
+  <h2>3. Complex Q Combinations</h2>
+  <p>Q objects shine when you need to encode real business rules — multi-field search boxes, role-based visibility, or permission filters.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># --- Search box pattern ---
+def search_products(query):
+    return Product.objects.filter(
+        Q(name__icontains=query) |
+        Q(description__icontains=query) |
+        Q(slug__icontains=query)
+    ).distinct()
+
+# --- Role-based visibility ---
+def get_visible_products(user):
+    """Published products are public; drafts only visible to their creator."""
+    return Product.objects.filter(
+        Q(status='published') |
+        Q(status='draft', created_by=user)  # multi-kwarg Q = AND inside
+    )
+
+# --- Double negation (AND NOT ... AND NOT ...) ---
+Product.objects.filter(
+    ~Q(status='archived') &amp; ~Q(price=0)
+)
+
+# --- Build Q dynamically (useful for search APIs) ---
+def build_filter(params):
+    q = Q()  # empty Q — ANDing with it is a no-op
+    if params.get('name'):
+        q &amp;= Q(name__icontains=params['name'])
+    if params.get('min_price'):
+        q &amp;= Q(price__gte=params['min_price'])
+    if params.get('tags'):
+        q &amp;= Q(tags__slug__in=params['tags'])
+    return Product.objects.filter(q)</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — Q inside Q</div>
+    <code>Q(status='draft', created_by=user)</code> passes two kwargs to the same Q — this means AND <em>inside</em> the Q object. So the outer OR is: "published OR (draft AND created_by=user)".
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. Q Object Gotchas</h2>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ GOTCHA — Positional vs Keyword Order</div>
+    Q objects passed as positional arguments must come <strong>before</strong> any keyword arguments in <code>filter()</code>. Putting a keyword argument first is a Python syntax error.
+  </div>
+
+  <div class="code-wrap"><pre><code class="language-python"># WRONG — SyntaxError: positional argument follows keyword argument
+Product.objects.filter(price__lt=50, Q(status='published'))
+
+# RIGHT — Q objects first, then keyword args
+Product.objects.filter(Q(status='published'), price__lt=50)
+Product.objects.filter(Q(status='published') | Q(is_featured=True), price__lt=50)</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ GOTCHA — ~Q vs .exclude() with NULLs</div>
+    <code>~Q(status='draft')</code> and <code>.exclude(status='draft')</code> can return different results when <code>status</code> can be NULL. <code>.exclude()</code> wraps the condition in NOT (... OR IS NULL), but <code>~Q()</code> translates directly to <code>NOT (status = 'draft')</code>, which drops NULL rows. Always check whether your field is nullable.
+  </div>
+
+  <!-- SECTION 5 -->
+  <h2>5. F Expressions — What and Why</h2>
+  <p>An <code>F()</code> expression references a model field's value <em>at the database level</em>. Django translates it directly into a SQL column reference — the value is never pulled into Python.</p>
+  <p>This matters for two reasons:</p>
+  <ol>
+    <li><strong>Performance</strong> — no round-trip: fetch row → modify in Python → save back.</li>
+    <li><strong>Atomicity</strong> — the increment happens in one SQL statement; concurrent requests can't step on each other.</li>
+  </ol>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import F
+
+# --- Cross-field comparison ---
+# Products where the sale price is actually less than the original price
+Product.objects.filter(sale_price__lt=F('original_price'))
+# SQL: WHERE sale_price &lt; original_price
+
+# --- Arithmetic ---
+# Double every product's stock
+Product.objects.update(stock=F('stock') * 2)
+
+# --- The race-condition problem WITHOUT F ---
+p = Product.objects.get(id=1)
+p.view_count += 1   # read was 42; another thread read 42 at the same time
+p.save()            # both write 43 — one increment is lost!
+
+# --- The correct way WITH F (atomic, single SQL UPDATE) ---
+Product.objects.filter(id=1).update(view_count=F('view_count') + 1)
+# SQL: UPDATE product SET view_count = view_count + 1 WHERE id = 1</code></pre></div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP</div>
+    When asked "how do you prevent race conditions in Django without transactions?", the answer is <code>F()</code> for simple counter increments. The DB handles the atomicity. For multi-step operations you'd still need <code>select_for_update()</code> inside a transaction.
+  </div>
+
+  <!-- SECTION 6 -->
+  <h2>6. F in Annotations</h2>
+  <p>F expressions become even more powerful inside <code>annotate()</code>. Use <code>ExpressionWrapper</code> when the result of an arithmetic F expression needs an explicit output type (required for DecimalField/FloatField math).</p>
+
+  <div class="code-wrap"><pre><code class="language-python">from django.db.models import F, ExpressionWrapper, DecimalField, FloatField
+
+# Annotate each product with its profit margin
+Product.objects.annotate(
+    profit=ExpressionWrapper(
+        F('price') - F('cost'),
+        output_field=DecimalField()
+    )
+)
+
+# Then filter on the computed column
+Product.objects.annotate(
+    profit=ExpressionWrapper(F('price') - F('cost'), output_field=DecimalField())
+).filter(profit__gt=10).order_by('-profit')
+
+# Percentage margin
+Product.objects.annotate(
+    margin_pct=ExpressionWrapper(
+        (F('price') - F('cost')) / F('price') * 100,
+        output_field=FloatField()
+    )
+).filter(margin_pct__lt=20)  # products with less than 20% margin</code></pre></div>
+
+  <!-- SECTION 7 -->
+  <h2>7. F with Related Fields</h2>
+  <p>F expressions can traverse relationships using the double-underscore syntax, just like filter lookups. Django handles the JOIN for you.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># Orders where the total exceeds the customer's credit limit
+Order.objects.filter(total__gt=F('customer__credit_limit'))
+# SQL: WHERE order.total > customer.credit_limit (with JOIN)
+
+# Give everyone a 10% raise relative to their department's base salary
+Employee.objects.update(salary=F('department__base_salary') * 1.1)
+
+# Products priced above the category average (requires subquery approach, shown for context)
+# Simple cross-field: flag products that cost more than their list_price
+Product.objects.filter(cost__gt=F('list_price'))  # buying for more than selling — yikes</code></pre></div>
+
+  <!-- SECTION 8 -->
+  <h2>8. Combining Q and F</h2>
+  <p>Q and F compose naturally. Use <code>~Q</code> with an F expression to find rows where two fields differ, or combine them in complex business filters.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># Products where price has changed from the original
+Product.objects.filter(~Q(price=F('original_price')))
+
+# Products currently on sale (sale_price field is lower than regular price)
+Product.objects.filter(sale_price__lt=F('price'))
+
+# Complex: published products where price dropped by more than 20%
+Product.objects.filter(
+    Q(status='published') &amp;
+    Q(sale_price__lt=F('price') * 0.8)
+)
+
+# Items where stock dropped below reorder level
+Product.objects.filter(
+    stock__lt=F('reorder_level'),
+    ~Q(status='discontinued')
+)
+
+# Use F inside Q-based dynamic filter builder
+def get_discounted(min_discount_pct):
+    return Product.objects.filter(
+        Q(sale_price__isnull=False) &amp;
+        Q(sale_price__lte=F('price') * (1 - min_discount_pct / 100))
+    )</code></pre></div>
+
+  <!-- SECTION 9 — EXERCISES -->
+  <h2>9. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Multi-field search with Q objects</summary>
+    <div class="exercise-body">
+      <p>Write a <code>search_products(query, tags=None)</code> function that returns products matching the search string in <code>name</code>, <code>description</code>, or <code>slug</code> (case-insensitive). If <code>tags</code> is a list of tag slugs, also include products that have any of those tags. The final QuerySet must not contain duplicates.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Q
+
+def search_products(query, tags=None):
+    q = (
+        Q(name__icontains=query) |
+        Q(description__icontains=query) |
+        Q(slug__icontains=query)
+    )
+    if tags:
+        q |= Q(tags__slug__in=tags)
+    return Product.objects.filter(q).distinct()</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Atomic view count increment with F</summary>
+    <div class="exercise-body">
+      <p>Products have a <code>view_count</code> field and a <code>last_viewed</code> DateTimeField. Write a single ORM call that increments <code>view_count</code> by 1 for all products that were viewed today (<code>last_viewed__date</code> equals today). Do it without fetching any rows into Python.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import F
+from django.utils import timezone
+
+today = timezone.now().date()
+
+Product.objects.filter(
+    last_viewed__date=today
+).update(view_count=F('view_count') + 1)
+# One SQL UPDATE, no Python loop, race-condition safe</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Employees earning below department average</summary>
+    <div class="exercise-body">
+      <p>Given an <code>Employee</code> model with a <code>salary</code> field and a FK to <code>Department</code>, find all employees whose salary is below their own department's average salary. Hint: annotate the Department QuerySet first, then use a subquery or annotate Employee directly.</p>
+      <div class="solution-label">Solution — using Subquery + OuterRef</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Avg, OuterRef, Subquery, F
+
+# Subquery: compute avg salary for the employee's own department
+dept_avg = Department.objects.filter(
+    id=OuterRef('department_id')
+).annotate(avg_sal=Avg('employees__salary')).values('avg_sal')[:1]
+
+# Annotate each employee with their department's average, then filter
+underpaid = Employee.objects.annotate(
+    dept_avg_salary=Subquery(dept_avg)
+).filter(salary__lt=F('dept_avg_salary'))
+
+# Alternative: if you're OK with a two-step approach
+from django.db.models import Avg
+dept_avgs = {
+    d['department_id']: d['avg']
+    for d in Employee.objects.values('department_id').annotate(avg=Avg('salary'))
+}
+# Then filter in Python — but this doesn't scale. Use the Subquery approach above.</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 10 — INTERVIEW TIPS -->
+  <h2>10. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — F() and Race Conditions</div>
+    <p><code>F('view_count') + 1</code> translates to <code>SET view_count = view_count + 1</code> in SQL. This is a single atomic statement — the database evaluates it with row-level locking during the write. Contrast with fetch → increment in Python → save, which has a read-modify-write window where concurrent requests corrupt data. F() eliminates that window entirely for simple operations.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — How Q Objects Are Evaluated</div>
+    <p>Q objects are not evaluated lazily the same way QuerySets are. Combining two Q objects with <code>|</code> or <code>&amp;</code> immediately builds a tree structure that Django's SQL compiler walks when generating the WHERE clause. There's no short-circuit evaluation — the DB evaluates the full expression (though the DB optimizer may short-circuit). The important thing: Q objects are composable Python objects, evaluated into SQL only when the QuerySet is evaluated.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — ~Q vs .exclude() with NULLs</div>
+    <p>This trips up many seniors. <code>qs.exclude(status='draft')</code> generates: <code>WHERE NOT (status = 'draft' AND status IS NOT NULL)</code> — it retains rows where status IS NULL. <code>qs.filter(~Q(status='draft'))</code> generates: <code>WHERE NOT (status = 'draft')</code> — NULL rows may be excluded depending on the DB. When the field is nullable, <code>.exclude()</code> is usually what you want for "everything that isn't draft".</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — Mixing Q and Keyword Args</div>
+    <p>Keyword arguments passed to <code>filter()</code> are <em>always</em> AND-combined with each other and with any Q expressions. The Q expressions themselves can be OR'd or NOT'd freely. This means <code>filter(Q(a=1) | Q(b=2), c=3)</code> translates to <code>WHERE (a=1 OR b=2) AND c=3</code>. The keyword arg is effectively appended as an extra AND condition regardless of how the Q objects are combined.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li>Use <code>Q()</code> for OR, NOT, and complex nested filter logic that <code>filter()</code> kwargs can't express</li>
+      <li>Q objects can be combined with <code>|</code>, <code>&amp;</code>, <code>~</code> and composed dynamically</li>
+      <li>Q args must come before keyword args in <code>filter()</code></li>
+      <li><code>~Q(field=val)</code> and <code>.exclude(field=val)</code> differ when the field is nullable</li>
+      <li><code>F()</code> references a DB column — never pulls data into Python</li>
+      <li><code>F()</code> updates are atomic — essential for counters and numeric fields</li>
+      <li>F supports arithmetic, related field traversal, and use inside annotations with <code>ExpressionWrapper</code></li>
+      <li>Q and F compose naturally: <code>filter(~Q(price=F('original_price')))</code></li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

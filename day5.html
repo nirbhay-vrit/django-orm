@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 5 — ForeignKey &amp; OneToOne | Django ORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-dim: #3730a3;
+    --amber: #f59e0b;
+    --amber-bg: #1c1507;
+    --amber-border: #78350f;
+    --red: #f87171;
+    --red-bg: #1c0707;
+    --red-border: #7f1d1d;
+    --blue: #60a5fa;
+    --blue-bg: #070f1c;
+    --blue-border: #1e3a5f;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); white-space: nowrap; }
+  .nav-day { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+
+  .nav-links a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .nav-links a:hover { background: var(--surface2); border-color: var(--accent); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; }
+
+  h2 {
+    font-size: 1.35rem; font-weight: 700; color: var(--text);
+    margin: 2.75rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+  }
+
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 1.75rem 0 0.6rem; }
+  p { color: var(--text); margin-bottom: 1rem; }
+
+  .objectives {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 8px;
+    padding: 1.25rem 1.5rem; margin-bottom: 2rem;
+  }
+  .objectives h3 {
+    margin-top: 0; margin-bottom: 0.75rem; color: var(--accent);
+    font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .objectives li { color: var(--text); font-size: 0.95rem; padding-left: 1.25rem; position: relative; }
+  .objectives li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+
+  .code-wrap {
+    position: relative; margin: 1.25rem 0; border-radius: 8px;
+    overflow: hidden; border: 1px solid var(--border);
+  }
+  .code-wrap pre {
+    margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto;
+    background: #1a1d27 !important; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.875rem; line-height: 1.65;
+  }
+
+  .copy-btn {
+    position: absolute; top: 0.6rem; right: 0.6rem;
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 0.25rem 0.65rem; font-size: 0.75rem;
+    font-family: 'Inter', sans-serif; cursor: pointer;
+    transition: all 0.15s; z-index: 10;
+  }
+  .copy-btn:hover { background: var(--accent-dim); color: var(--text); border-color: var(--accent); }
+
+  .callout { border-radius: 8px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; font-size: 0.95rem; }
+  .callout-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.5rem; text-transform: uppercase; }
+
+  .callout.interview { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #fde68a; }
+  .callout.interview .callout-title { color: var(--amber); }
+
+  .callout.gotcha { background: var(--red-bg); border: 1px solid var(--red-border); color: #fca5a5; }
+  .callout.gotcha .callout-title { color: var(--red); }
+
+  .callout.note { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #93c5fd; }
+  .callout.note .callout-title { color: var(--blue); }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; }
+  th {
+    background: var(--surface2); color: var(--accent); font-weight: 600;
+    padding: 0.75rem 1rem; text-align: left; border-bottom: 2px solid var(--border);
+  }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface); }
+
+  code:not(pre code) {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
+    background: var(--surface2); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px;
+  }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0; overflow: hidden; }
+
+  summary {
+    padding: 1rem 1.25rem; cursor: pointer; font-weight: 600;
+    color: var(--text); font-size: 0.95rem; user-select: none;
+    list-style: none; display: flex; align-items: center; gap: 0.6rem;
+  }
+  summary::before { content: '▶'; color: var(--accent); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--surface2); }
+
+  .exercise-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--border); }
+  .exercise-body p { margin-top: 1rem; }
+
+  .solution-label {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--accent); margin-top: 1.25rem; margin-bottom: 0.25rem;
+  }
+
+  .recap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-top: 2.5rem; }
+  .recap h2 { margin-top: 0; border-bottom: none; font-size: 1.1rem; }
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .recap li { color: var(--muted); font-size: 0.95rem; padding-left: 1.5rem; position: relative; }
+  .recap li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+
+  .on-delete-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 1.25rem 0;
+    font-size: 0.9rem;
+  }
+  .on-delete-row { display: contents; }
+  .on-delete-key {
+    background: var(--surface2);
+    padding: 0.7rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .on-delete-val {
+    padding: 0.7rem 1rem;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .on-delete-row:last-child .on-delete-key,
+  .on-delete-row:last-child .on-delete-val { border-bottom: none; }
+
+  ul, ol { padding-left: 1.5rem; }
+  ul li, ol li { margin-bottom: 0.35rem; color: var(--text); }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.15rem; }
+    .nav-brand { font-size: 0.8rem; }
+    main { padding: 1.5rem 1rem 4rem; }
+    .on-delete-grid { grid-template-columns: 1fr; }
+    .on-delete-key { border-bottom: none; padding-bottom: 0.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">Django ORM Deep Dive</span>
+  <span class="nav-day">Day 5 of 14</span>
+  <div class="nav-links">
+    <a href="day4.html">← Day 4</a>
+    <a href="day6.html">Day 6 →</a>
+  </div>
+</nav>
+
+<main>
+  <h1>ForeignKey &amp; OneToOne</h1>
+  <p class="subtitle">Master Django's one-to-many and one-to-one relationships — from on_delete strategies to reverse managers and the N+1 trap.</p>
+
+  <div class="objectives">
+    <h3>What you'll learn</h3>
+    <ul>
+      <li>Define ForeignKey and OneToOneField relationships correctly</li>
+      <li>Choose the right on_delete strategy for every situation</li>
+      <li>Traverse relationships forward and backward</li>
+      <li>Use related_name effectively, including in abstract base models</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. ForeignKey Basics</h2>
+  <p>A ForeignKey creates a many-to-one relationship: many Books belong to one Author. Django adds an <code>author_id</code> column to the <code>book</code> table and creates a database-level foreign key constraint.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class Author(models.Model):
+    name = models.CharField(max_length=200)
+    email = models.EmailField(unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Book(models.Model):
+    title = models.CharField(max_length=300)
+    author = models.ForeignKey(
+        Author,
+        on_delete=models.CASCADE,
+        related_name='books'   # author.books.all() instead of author.book_set.all()
+    )
+    published_date = models.DateField()
+    isbn = models.CharField(max_length=13, unique=True)
+
+    def __str__(self):
+        return self.title</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — The DB Column</div>
+    Django stores the FK as <code>author_id</code> in the database (field name + <code>_id</code> suffix). You can access the raw integer directly with <code>book.author_id</code> — this avoids a DB hit, unlike <code>book.author</code> which loads the full Author object.
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2>2. on_delete Options</h2>
+  <p>This argument is required since Django 2.0. It controls what happens to child rows when the referenced parent row is deleted. Choosing the wrong strategy causes silent data loss or surprising errors in production.</p>
+
+  <div class="on-delete-grid">
+    <div class="on-delete-row">
+      <div class="on-delete-key">CASCADE</div>
+      <div class="on-delete-val">Delete child rows when the parent is deleted. Most common. Use when children have no meaning without the parent.</div>
+    </div>
+    <div class="on-delete-row">
+      <div class="on-delete-key">PROTECT</div>
+      <div class="on-delete-val">Raise <code>ProtectedError</code> (subclass of IntegrityError) if you try to delete a parent that has children. Enforced in Django — not a DB-level constraint.</div>
+    </div>
+    <div class="on-delete-row">
+      <div class="on-delete-key">RESTRICT</div>
+      <div class="on-delete-val">Like PROTECT but smarter (Django 3.1+): allows deletion if the same transaction also deletes or cascades away all referencing objects. Rare in practice.</div>
+    </div>
+    <div class="on-delete-row">
+      <div class="on-delete-key">SET_NULL</div>
+      <div class="on-delete-val">Set FK column to NULL when parent is deleted. Requires <code>null=True</code> on the field. Use for "soft" ownership (article without an author is still valid).</div>
+    </div>
+    <div class="on-delete-row">
+      <div class="on-delete-key">SET_DEFAULT</div>
+      <div class="on-delete-val">Set FK to the field's default value when parent is deleted. The default must be a valid existing row.</div>
+    </div>
+    <div class="on-delete-row">
+      <div class="on-delete-key">SET(value)</div>
+      <div class="on-delete-val">Set FK to a specific value or the return value of a callable. Useful for a "fallback" category or user.</div>
+    </div>
+    <div class="on-delete-row">
+      <div class="on-delete-key">DO_NOTHING</div>
+      <div class="on-delete-val">Django does nothing — leaves it to the database. Can cause IntegrityError if the DB has a FK constraint. Only use if you manage the DB directly.</div>
+    </div>
+  </div>
+
+  <div class="code-wrap"><pre><code class="language-python"># SET_NULL — article survives if its author is deleted
+class Article(models.Model):
+    author = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,      # required for SET_NULL
+        blank=True,     # allow empty in forms/serializers
+        related_name='articles'
+    )
+
+# SET(callable) — reassign to a default category
+def get_default_category():
+    # Callable is called at delete time, not import time
+    return Category.objects.get_or_create(name='Uncategorized')[0].id
+
+class Product(models.Model):
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.SET(get_default_category),
+        related_name='products'
+    )
+
+# PROTECT — prevent accidental deletion of a category that has products
+class Category(models.Model):
+    name = models.CharField(max_length=100)
+
+class Product(models.Model):
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,  # raises ProtectedError if category has products
+        related_name='products'
+    )</code></pre></div>
+
+  <!-- SECTION 3 -->
+  <h2>3. Forward Traversal</h2>
+  <p>Accessing a related object through the FK field is called "forward" traversal — you're going in the direction the FK points. Django performs a SELECT query the first time you access the related object, then caches it on the instance.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">book = Book.objects.get(id=1)
+
+# First access — hits the DB (SELECT * FROM author WHERE id = book.author_id)
+author = book.author
+
+# Second access on the same instance — cached, no DB hit
+author_again = book.author  # same object, no query
+
+# But accessing a different attribute after — still uses the cache
+print(book.author.name)  # one query total (the first .author access)
+
+# --- The N+1 trap ---
+books = Book.objects.all()  # 1 query
+for book in books:
+    print(book.author.name)  # 1 query per book = N+1 total!
+
+# --- Fix with select_related (SQL JOIN) ---
+books = Book.objects.select_related('author').all()  # 1 query with JOIN
+for book in books:
+    print(book.author.name)  # NO extra queries — author is pre-populated
+
+# --- Accessing raw FK id without a DB hit ---
+book = Book.objects.get(id=1)
+author_id = book.author_id  # just the integer — no JOIN, no extra query</code></pre></div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — The N+1 Preview</div>
+    The N+1 problem is the most common Django ORM performance issue. It happens whenever you access a related object inside a loop without <code>select_related</code>. Django doesn't warn you — it silently fires one query per row. <code>select_related</code> (for FK/O2O) and <code>prefetch_related</code> (for M2M/reverse FK) are the solutions. We cover these in depth on Day 8.
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. Reverse Traversal</h2>
+  <p>From a parent object, you can reach all related children through the reverse manager. Django creates this automatically. Without a <code>related_name</code>, the default is <code>{model_name}_set</code> (lowercase).</p>
+
+  <div class="code-wrap"><pre><code class="language-python">author = Author.objects.get(id=1)
+
+# Without related_name — default reverse manager
+author.book_set.all()        # SELECT * FROM book WHERE author_id = 1
+author.book_set.count()      # SELECT COUNT(*) FROM book WHERE author_id = 1
+author.book_set.exists()     # SELECT 1 ... LIMIT 1
+
+# With related_name='books' — cleaner API
+author.books.all()
+author.books.filter(published_date__year=2024)
+author.books.order_by('-published_date')[:5]   # 5 most recent
+
+# Reverse managers support all QuerySet operations
+author.books.values_list('isbn', flat=True)
+author.books.exclude(title__startswith='Draft')
+author.books.update(is_featured=True)  # bulk update all books by this author
+
+# You can also filter in the other direction (forward)
+# Books by a specific author (using pk lookup)
+Book.objects.filter(author_id=1)           # direct id, no JOIN
+Book.objects.filter(author__name='Tolkien')  # JOIN to author table</code></pre></div>
+
+  <!-- SECTION 5 -->
+  <h2>5. Self-Referential ForeignKey</h2>
+  <p>A model can have a FK to itself. Classic use cases: categories with subcategories, employees with managers, threaded comments.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class Category(models.Model):
+    name = models.CharField(max_length=100)
+    parent = models.ForeignKey(
+        'self',              # use string 'self' to avoid forward reference issues
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='children'
+    )
+
+    class Meta:
+        verbose_name_plural = 'categories'
+
+    def __str__(self):
+        return self.name
+
+# Usage
+root_categories = Category.objects.filter(parent__isnull=True)
+subcategories_of_tech = Category.objects.get(name='Technology').children.all()
+
+# Recursive traversal (manual — Django doesn't do recursive CTEs by default)
+def get_all_descendants(category):
+    children = list(category.children.all())
+    result = children[:]
+    for child in children:
+        result.extend(get_all_descendants(child))
+    return result</code></pre></div>
+
+  <!-- SECTION 6 -->
+  <h2>6. OneToOneField</h2>
+  <p>A OneToOne relationship is a FK with a unique constraint — each parent can have at most one child. Use it to extend a model (the classic User + Profile pattern) without modifying the original model.</p>
+
+  <div class="code-wrap"><pre><code class="language-python">class UserProfile(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,  # profile deleted when user is deleted
+        related_name='profile'
+    )
+    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
+    bio = models.TextField(blank=True)
+    twitter_handle = models.CharField(max_length=50, blank=True)
+    website = models.URLField(blank=True)
+
+# Forward access (UserProfile → User)
+profile = UserProfile.objects.get(user=request.user)
+username = profile.user.username
+
+# Reverse access (User → UserProfile)
+# OneToOne gives you a direct attribute, not a manager
+profile = request.user.profile           # raises RelatedObjectDoesNotExist if missing
+profile = request.user.profile           # no .all() needed — it's a single object
+
+# Safe access when profile might not exist
+try:
+    profile = request.user.profile
+except UserProfile.RelatedObjectDoesNotExist:
+    profile = None
+
+# Or more Pythonically:
+profile = getattr(request.user, 'profile', None)
+
+# With select_related — avoids extra query
+user = User.objects.select_related('profile').get(id=request.user.id)
+profile = user.profile  # already loaded</code></pre></div>
+
+  <div class="callout gotcha">
+    <div class="callout-title">⚠️ GOTCHA — RelatedObjectDoesNotExist</div>
+    Accessing <code>user.profile</code> when the profile doesn't exist raises <code>RelatedObjectDoesNotExist</code> (a subclass of <code>AttributeError</code> and <code>UserProfile.DoesNotExist</code>). This is a common source of 500 errors. Always handle the case where the related object might not exist, especially if creation isn't guaranteed (e.g., imported users, social auth).
+  </div>
+
+  <!-- SECTION 7 -->
+  <h2>7. related_name in Abstract Models</h2>
+  <p>When two concrete models inherit from the same abstract base, and that base defines a FK, Django will raise an error because both models try to register the same reverse accessor name on the target model. The fix is to use interpolation tokens in the <code>related_name</code>.</p>
+
+  <div class="code-wrap"><pre><code class="language-python"># WRONG — Django raises SystemCheckError: clash in reverse accessor names
+class Ownable(models.Model):
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='items'  # both Post and Comment would register user.items!
+    )
+
+    class Meta:
+        abstract = True
+
+class Post(Ownable): pass      # user.items → clash!
+class Comment(Ownable): pass   # user.items → clash!
+
+
+# CORRECT — use %(class)s (lowercase model name) for uniqueness
+class Ownable(models.Model):
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='%(class)s_set'  # becomes post_set, comment_set
+    )
+
+    class Meta:
+        abstract = True
+
+class Post(Ownable): pass     # reverse: user.post_set.all()
+class Comment(Ownable): pass  # reverse: user.comment_set.all()
+
+
+# You can also use %(app_label)s for multi-app scenarios
+class Ownable(models.Model):
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='%(app_label)s_%(class)s_set'
+    )
+    class Meta:
+        abstract = True</code></pre></div>
+
+  <div class="callout note">
+    <div class="callout-title">Note — When to use related_name='+'</div>
+    If you don't need the reverse accessor at all, set <code>related_name='+'</code>. Django won't create a reverse manager, and no name clash can occur. This is common for audit-trail or log models where you'll never query "all logs for this user" through the reverse relation.
+  </div>
+
+  <!-- SECTION 8 — EXERCISES -->
+  <h2>8. Exercises</h2>
+
+  <details>
+    <summary>Exercise 1 — Blog model hierarchy</summary>
+    <div class="exercise-body">
+      <p>Design models for a blog: <code>Category</code>, <code>Post</code> (belongs to Category and has an Author), and <code>Comment</code> (belongs to Post). Define all FK relationships with appropriate <code>on_delete</code> strategies and <code>related_name</code>. A post should still exist if its category is deleted (move it to an "Uncategorized" category). A comment must be deleted if the post is deleted.</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">def get_uncategorized():
+    return Category.objects.get_or_create(name='Uncategorized')[0].id
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
+class Post(models.Model):
+    title = models.CharField(max_length=300)
+    content = models.TextField()
+    author = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='posts'
+    )
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.SET(get_uncategorized),
+        related_name='posts'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class Comment(models.Model):
+    post = models.ForeignKey(
+        Post,
+        on_delete=models.CASCADE,  # delete comment when post is deleted
+        related_name='comments'
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='comments'
+    )
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 2 — Query the blog relationships</summary>
+    <div class="exercise-body">
+      <p>Using the models from Exercise 1, write ORM queries to: (a) get all posts by the author with id=5, (b) get the author of the post with id=10, (c) count the number of comments on each post (as an annotated QuerySet).</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">from django.db.models import Count
+
+# (a) All posts by author id=5
+posts_by_author = Post.objects.filter(author_id=5)
+# or: Post.objects.filter(author__id=5)
+
+# (b) Author of post id=10
+# Option 1: follow the FK
+author = Post.objects.get(id=10).author
+# Option 2: use values() — avoids loading the Post object
+author_data = Post.objects.filter(id=10).values('author__id', 'author__username').first()
+# Option 3: raw id only (fastest — no JOIN)
+author_id = Post.objects.filter(id=10).values_list('author_id', flat=True).first()
+
+# (c) Comment count per post (annotated)
+posts_with_counts = Post.objects.annotate(
+    comment_count=Count('comments')
+).order_by('-comment_count')
+
+for post in posts_with_counts:
+    print(f"{post.title}: {post.comment_count} comments")</code></pre></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Exercise 3 — Self-referential Employee model</summary>
+    <div class="exercise-body">
+      <p>Create a self-referential <code>Employee</code> model where each employee can have a manager (also an Employee). Write queries to: (a) get all top-level employees (no manager), (b) get all direct reports of a specific manager, (c) get all employees under a given manager (any depth — one level is fine).</p>
+      <div class="solution-label">Solution</div>
+      <div class="code-wrap"><pre><code class="language-python">class Employee(models.Model):
+    name = models.CharField(max_length=200)
+    email = models.EmailField(unique=True)
+    manager = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,  # if manager leaves, reports still exist
+        null=True,
+        blank=True,
+        related_name='direct_reports'
+    )
+
+    def __str__(self):
+        return self.name
+
+# (a) Top-level employees (no manager)
+leaders = Employee.objects.filter(manager__isnull=True)
+
+# (b) Direct reports of a manager with id=7
+manager = Employee.objects.get(id=7)
+reports = manager.direct_reports.all()
+# or: Employee.objects.filter(manager_id=7)
+
+# (c) One level deep — all employees under manager id=7
+# For arbitrary depth you'd need a recursive CTE or multiple queries
+direct = Employee.objects.filter(manager_id=7)
+second_level = Employee.objects.filter(manager__manager_id=7)
+all_under = direct | second_level  # union of two QuerySets</code></pre></div>
+    </div>
+  </details>
+
+  <!-- SECTION 9 — INTERVIEW TIPS -->
+  <h2>9. Interview Tips</h2>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — PROTECT: Django vs DB Level</div>
+    <p><code>on_delete=PROTECT</code> is enforced by Django in Python — not as a database-level constraint. Django queries for referencing rows before performing a delete and raises <code>ProtectedError</code> if any exist. This means: (1) it fires extra SELECT queries, and (2) if you bypass Django and delete rows directly in the DB, nothing stops you. If you need true DB-level protection, also add a DB foreign key constraint (Django does this by default, but the ON DELETE behavior is typically RESTRICT or NO ACTION at the DB level when Django handles the check in Python with PROTECT).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — SET_NULL Requires null=True</div>
+    <p>This is asked in almost every Django interview. <code>on_delete=SET_NULL</code> will fail with a database error if the FK column doesn't have <code>NULL</code> allowed — you cannot set a NOT NULL column to NULL. You must add both <code>null=True</code> (allows NULL in DB) and typically <code>blank=True</code> (allows empty in forms/serializers). Forgetting <code>null=True</code> will raise an IntegrityError when the parent is deleted.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — OneToOneField vs ForeignKey(unique=True)</div>
+    <p>They are functionally similar at the database level — both result in a unique constraint on the FK column. The key difference is the <strong>reverse accessor</strong>: <code>OneToOneField</code> gives you a single object (e.g., <code>user.profile</code>), while <code>ForeignKey(unique=True)</code> gives you a manager (e.g., <code>user.profile_set.first()</code>). <code>OneToOneField</code> also raises <code>RelatedObjectDoesNotExist</code> when the reverse object doesn't exist, which is more explicit. Always prefer <code>OneToOneField</code> for semantic clarity when the relationship is truly one-to-one.</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-title">⚡ INTERVIEW TIP — N+1 Problem Preview</div>
+    <p>Accessing <code>book.author</code> in a loop is the textbook N+1 problem. If you have 100 books and loop over them accessing <code>book.author.name</code>, Django fires 101 queries (1 for books + 1 per book for its author). The fix is <code>Book.objects.select_related('author')</code>, which issues a single SQL JOIN. Interviewers love asking "how would you debug slow list views?" — the answer almost always involves identifying N+1 queries with Django Debug Toolbar or logging.</p>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap</h2>
+    <ul>
+      <li>ForeignKey creates a many-to-one relationship; Django adds a <code>_id</code> column to the child table</li>
+      <li>Always choose <code>on_delete</code> deliberately — CASCADE, PROTECT, SET_NULL each have distinct implications</li>
+      <li>SET_NULL requires <code>null=True</code> on the field — easy to forget, hard to debug in production</li>
+      <li>Forward traversal: <code>book.author</code> — hits DB once then caches; use <code>book.author_id</code> for just the id</li>
+      <li>Reverse traversal: <code>author.books.all()</code> — full QuerySet API available on the reverse manager</li>
+      <li>Default reverse name is <code>{model}_set</code>; set <code>related_name</code> for a cleaner API</li>
+      <li>In abstract base models, use <code>%(class)s</code> in related_name to avoid accessor clashes</li>
+      <li>OneToOneField gives a single object on reverse access, not a manager — raises if the object doesn't exist</li>
+      <li>N+1 is the #1 Django performance pitfall — always use <code>select_related</code> for FK traversal in loops</li>
+    </ul>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>

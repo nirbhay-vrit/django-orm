@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 3 — Field Lookups Deep Dive | Django ORM Mastery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-dim: rgba(129,140,248,0.12);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.08);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.08);
+    --green: #4ade80;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.7;
+  }
+
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15,17,23,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    gap: 16px;
+  }
+
+  .nav-brand {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .nav-day {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .nav-links { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+
+  .nav-btn:hover { color: var(--text); border-color: var(--accent); }
+  .nav-btn.primary { color: var(--accent); border-color: rgba(129,140,248,0.3); }
+
+  .main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  .page-header {
+    margin-bottom: 40px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-header .day-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+  }
+
+  .page-header h1 {
+    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .page-header p { color: var(--muted); font-size: 0.98rem; }
+
+  .objectives {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 40px;
+  }
+
+  .objectives h2 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .objectives ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+  .objectives ul li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+
+  .objectives ul li::before {
+    content: '✓';
+    color: var(--green);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .section { margin-bottom: 56px; }
+
+  .section h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section h2 .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(129,140,248,0.25);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .section h3 { font-size: 1.05rem; font-weight: 600; color: var(--text); margin: 24px 0 10px; }
+  .section p { color: var(--muted); font-size: 0.93rem; margin-bottom: 14px; line-height: 1.75; }
+  .section p strong { color: var(--text); }
+
+  .code-wrap {
+    position: relative;
+    margin: 16px 0 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .code-wrap pre { margin: 0; overflow-x: auto; }
+
+  .code-wrap pre code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    padding: 20px 24px !important;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: color 0.15s, border-color 0.15s;
+    z-index: 10;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .callout {
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 20px 0;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  .callout-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .callout.interview {
+    background: var(--amber-dim);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-left: 3px solid var(--amber);
+    color: #fcd34d;
+  }
+
+  .callout.interview .callout-title { color: var(--amber); }
+
+  .callout.gotcha {
+    background: var(--red-dim);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-left: 3px solid var(--red);
+    color: #fca5a5;
+  }
+
+  .callout.gotcha .callout-title { color: var(--red); }
+
+  .callout.note {
+    background: var(--blue-dim);
+    border: 1px solid rgba(96,165,250,0.2);
+    border-left: 3px solid var(--blue);
+    color: #93c5fd;
+  }
+
+  .callout.note .callout-title { color: var(--blue); }
+
+  .callout p { color: inherit; margin-bottom: 6px; font-size: 0.88rem; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout strong { color: inherit; font-weight: 700; }
+  .callout code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82em;
+    background: rgba(255,255,255,0.07);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 12px 0;
+    overflow: hidden;
+  }
+
+  details summary {
+    padding: 16px 20px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+    transition: background 0.15s;
+  }
+
+  details summary::-webkit-details-marker { display: none; }
+
+  details summary::before {
+    content: '▶';
+    font-size: 0.6rem;
+    color: var(--accent);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  details[open] summary::before { transform: rotate(90deg); }
+  details summary:hover { background: var(--surface2); }
+
+  details .details-body {
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  details .details-body p { margin-top: 14px; }
+
+  .recap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-top: 48px;
+  }
+
+  .recap h2 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .recap ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+  .recap ul li {
+    font-size: 0.91rem;
+    color: var(--muted);
+    padding-left: 20px;
+    position: relative;
+  }
+
+  .recap ul li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+  .recap ul li strong { color: var(--text); }
+
+  p code, li code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82em;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent);
+  }
+
+  ul:not(.objectives ul):not(.recap ul) {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  ul:not(.objectives ul):not(.recap ul) li {
+    padding-left: 16px;
+    position: relative;
+    margin-bottom: 6px;
+    font-size: 0.91rem;
+    color: var(--muted);
+  }
+
+  ul:not(.objectives ul):not(.recap ul) li::before {
+    content: '–';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* Lookup reference grid */
+  .lookup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 16px 0 24px;
+  }
+
+  .lookup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .lookup-card .lookup-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .lookup-card .lookup-sql {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: #6ee7b7;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .lookup-card .lookup-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Syntax explainer */
+  .syntax-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .syntax-box .syntax-line {
+    font-size: 1rem;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+
+  .syntax-box .part-field { color: #fbbf24; }
+  .syntax-box .part-sep { color: var(--muted); }
+  .syntax-box .part-lookup { color: #34d399; }
+  .syntax-box .part-eq { color: var(--muted); }
+  .syntax-box .part-value { color: #f9a8d4; }
+
+  .syntax-box .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+
+  .legend-item {
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="syllabus.html" class="nav-brand">Django ORM Mastery</a>
+  <span class="nav-day">Day 3 / 14</span>
+  <div class="nav-links">
+    <a href="day2.html" class="nav-btn">← Previous</a>
+    <a href="day4.html" class="nav-btn primary">Next →</a>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div class="page-header">
+    <div class="day-label">Day 03</div>
+    <h1>Field Lookups Deep Dive</h1>
+    <p>Master every Django field lookup type — from basic string matching to date arithmetic, JSON traversal, and related-field traversal. These are the building blocks of every complex filter you'll ever write.</p>
+  </div>
+
+  <div class="objectives">
+    <h2>Learning Objectives</h2>
+    <ul>
+      <li>Know all Django field lookup types and the SQL they generate</li>
+      <li>Chain multiple lookups efficiently and understand AND vs OR behavior</li>
+      <li>Apply date and time lookups for temporal queries</li>
+      <li>Use JSONField lookups for schemaless data (Django 3.1+)</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 — Lookup Syntax -->
+  <div class="section">
+    <h2><span class="num">01</span> The Double-Underscore Syntax</h2>
+    <p>
+      Django uses double underscores (<code>__</code>) as a separator in filter keyword arguments. The pattern is:
+      <code>field__lookuptype=value</code>. This syntax serves double duty — it also lets you traverse relationships (FK, M2M) by chaining field names with <code>__</code>.
+    </p>
+
+    <div class="syntax-box">
+      <div class="syntax-line">
+        <span class="part-field">Product</span>
+        <span class="part-sep">.objects.filter(</span>
+        <span class="part-field">name</span>
+        <span class="part-sep">__</span>
+        <span class="part-lookup">icontains</span>
+        <span class="part-eq">=</span>
+        <span class="part-value">'widget'</span>
+        <span class="part-sep">)</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#fbbf24"></div>
+          <span style="color:var(--muted)">Model / Field name</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#34d399"></div>
+          <span style="color:var(--muted)">Lookup type</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#f9a8d4"></div>
+          <span style="color:var(--muted)">Value to compare against</span>
+        </div>
+      </div>
+    </div>
+
+    <p>When no lookup type is specified, Django defaults to <code>__exact</code>. So <code>filter(name='Widget')</code> is identical to <code>filter(name__exact='Widget')</code>.</p>
+
+    <div class="callout note">
+      <span class="callout-title">Note — Relationship traversal also uses __</span>
+      <p>The same <code>__</code> syntax is used to traverse foreign key relationships: <code>Book.objects.filter(author__country__name='UK')</code>. Django will perform the necessary SQL JOINs automatically. This is covered in depth on Day 5 and Day 8.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 2 — String Lookups -->
+  <div class="section">
+    <h2><span class="num">02</span> String Lookups</h2>
+    <p>String lookups apply to CharField, TextField, EmailField, SlugField, and any other string-based field.</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from myapp.models import Product
+
+# ============================================================
+# exact — case-sensitive exact match (default lookup)
+# SQL: WHERE name = 'Widget'
+# ============================================================
+Product.objects.filter(name='Widget')
+Product.objects.filter(name__exact='Widget')   # identical
+
+# ============================================================
+# iexact — case-insensitive exact match
+# SQL: WHERE UPPER(name) = UPPER('widget')
+# ============================================================
+Product.objects.filter(name__iexact='widget')
+# Matches: 'Widget', 'WIDGET', 'wIdGeT'
+
+# ============================================================
+# contains — case-sensitive substring match
+# SQL: WHERE name LIKE '%dget%'
+# ============================================================
+Product.objects.filter(name__contains='dget')
+
+# ============================================================
+# icontains — case-insensitive substring (most commonly used)
+# SQL: WHERE UPPER(name) LIKE UPPER('%widget%')
+# ============================================================
+Product.objects.filter(name__icontains='widget')
+Product.objects.filter(description__icontains='premium quality')
+
+# ============================================================
+# startswith — value starts with string (case-sensitive)
+# SQL: WHERE name LIKE 'Wi%'
+# ============================================================
+Product.objects.filter(name__startswith='Wi')
+
+# ============================================================
+# istartswith — case-insensitive starts with
+# ============================================================
+Product.objects.filter(name__istartswith='wi')
+
+# ============================================================
+# endswith / iendswith
+# SQL: WHERE slug LIKE '%-pro' / WHERE UPPER(slug) LIKE '%-PRO'
+# ============================================================
+Product.objects.filter(slug__endswith='-pro')
+Product.objects.filter(slug__iendswith='-pro')
+
+# ============================================================
+# regex — case-sensitive regular expression
+# SQL: WHERE name ~ '^Widget\s\d+$'  (PostgreSQL: ~)
+# ============================================================
+Product.objects.filter(name__regex=r'^Widget\s\d+$')
+# Matches: 'Widget 1', 'Widget 42' but not 'Widget'
+
+# ============================================================
+# iregex — case-insensitive regular expression
+# SQL: WHERE name ~* '^widget\s\d+$'  (PostgreSQL: ~*)
+# ============================================================
+Product.objects.filter(name__iregex=r'^widget\s\d+$')</code></pre>
+    </div>
+
+    <div class="callout gotcha">
+      <span class="callout-title">⚠️ GOTCHA — LIKE queries and index usage</span>
+      <p>Lookups like <code>__contains</code>, <code>__icontains</code>, and <code>__endswith</code> generate SQL LIKE patterns with a leading wildcard (e.g., <code>LIKE '%widget%'</code>). Leading wildcards <strong>cannot use B-tree indexes</strong>. On large tables this becomes a full sequential scan. For full-text search on PostgreSQL, use <code>django.contrib.postgres.search.SearchVector</code> with GIN indexes, or use a tool like Elasticsearch. Only <code>__startswith</code> (no leading wildcard) can benefit from a regular index.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 3 — Numeric Lookups -->
+  <div class="section">
+    <h2><span class="num">03</span> Numeric Lookups</h2>
+    <p>These lookups apply to IntegerField, DecimalField, FloatField, and any numeric field type.</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from myapp.models import Product
+
+# ============================================================
+# gt — greater than
+# SQL: WHERE price > 10
+# ============================================================
+Product.objects.filter(price__gt=10)
+
+# ============================================================
+# gte — greater than or equal to
+# SQL: WHERE price >= 10
+# ============================================================
+Product.objects.filter(price__gte=10)
+
+# ============================================================
+# lt — less than
+# SQL: WHERE price < 100
+# ============================================================
+Product.objects.filter(price__lt=100)
+
+# ============================================================
+# lte — less than or equal to
+# SQL: WHERE price <= 100
+# ============================================================
+Product.objects.filter(price__lte=100)
+
+# ============================================================
+# Combined range filter (AND of gte + lte)
+# ============================================================
+Product.objects.filter(price__gte=10, price__lte=100)
+# SQL: WHERE price >= 10 AND price <= 100
+
+# ============================================================
+# in — matches any value in a list
+# SQL: WHERE price IN (9.99, 19.99, 29.99)
+# ============================================================
+Product.objects.filter(price__in=[9.99, 19.99, 29.99])
+Product.objects.filter(status__in=['published', 'archived'])
+
+# You can also pass a QuerySet as the value (subquery!)
+premium_ids = Product.objects.filter(
+    price__gte=100
+).values_list('id', flat=True)
+featured_premium = Product.objects.filter(id__in=premium_ids)
+# SQL: WHERE id IN (SELECT id FROM products WHERE price >= 100)
+
+# ============================================================
+# range — BETWEEN (inclusive on both ends)
+# SQL: WHERE price BETWEEN 10 AND 50
+# Equivalent to: price >= 10 AND price <= 50
+# ============================================================
+Product.objects.filter(price__range=(10, 50))
+
+# NOT in range — use exclude
+Product.objects.exclude(price__range=(10, 50))</code></pre>
+    </div>
+
+    <div class="callout interview">
+      <span class="callout-title">⚡ INTERVIEW TIP — __in with large lists vs __range</span>
+      <p><code>__in</code> generates a SQL <code>IN (...)</code> clause. With a small list (under ~100 items) it's fast. With thousands of IDs, the SQL becomes enormous and the query planner may choose a full scan over an index. <code>__range</code> always generates a <code>BETWEEN</code> clause which is efficient and index-friendly for ordered types. For large ID lists, consider using a subquery (<code>__in=queryset</code>) instead of a Python list — it keeps the logic in the database.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 4 — Null Lookups -->
+  <div class="section">
+    <h2><span class="num">04</span> Null Lookups</h2>
+    <p>Use <code>__isnull</code> to test for SQL NULL. This is important because <code>WHERE field = NULL</code> is always false in SQL — you must use <code>IS NULL</code>.</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from myapp.models import Product
+
+# WHERE image IS NULL
+Product.objects.filter(image__isnull=True)
+
+# WHERE image IS NOT NULL
+Product.objects.filter(image__isnull=False)
+
+# Combining with other filters
+Product.objects.filter(
+    status='published',
+    image__isnull=False    # published products WITH an image
+)
+
+# Finding records where a FK is null (orphans)
+# e.g., articles without an assigned category
+Article.objects.filter(category__isnull=True)
+
+# Finding via related model nullability
+# (traversing FK — covered more on Day 5)
+Order.objects.filter(customer__email__isnull=False)</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5 — Date/Time Lookups -->
+  <div class="section">
+    <h2><span class="num">05</span> Date and Time Lookups</h2>
+    <p>Django provides a rich set of date/time lookups that extract parts of a timestamp for comparison. These are extremely common in interview questions and real production code.</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from myapp.models import Product
+from datetime import date
+from django.utils import timezone
+
+# ============================================================
+# __date — compare to a Python date object
+# SQL: WHERE DATE(created_at AT TIME ZONE 'UTC') = '2024-01-01'
+# ============================================================
+Product.objects.filter(created_at__date=date(2024, 1, 1))
+
+# ============================================================
+# Year / Month / Day — extract parts of a date
+# ============================================================
+Product.objects.filter(created_at__year=2024)      # WHERE EXTRACT(year FROM created_at) = 2024
+Product.objects.filter(created_at__month=1)        # January only
+Product.objects.filter(created_at__day=15)         # 15th of any month
+
+# ============================================================
+# __week — ISO week number (1-53)
+# ============================================================
+Product.objects.filter(created_at__week=3)         # 3rd ISO week of the year
+
+# ============================================================
+# __week_day — day of week (Django's non-ISO: 1=Sunday, 2=Monday, ..., 7=Saturday)
+# NOTE: This is different from ISO weekday (1=Monday)!
+# ============================================================
+Product.objects.filter(created_at__week_day=2)     # Monday
+Product.objects.filter(created_at__week_day=7)     # Saturday
+
+# ============================================================
+# __iso_week_day — ISO day of week (1=Monday, 7=Sunday)
+# (Django 3.1+, more intuitive than week_day)
+# ============================================================
+Product.objects.filter(created_at__iso_week_day=1)  # Monday
+Product.objects.filter(created_at__iso_week_day=7)  # Sunday
+
+# ============================================================
+# __quarter — fiscal quarter (1-4)
+# ============================================================
+Product.objects.filter(created_at__quarter=1)      # Q1: Jan/Feb/Mar
+Product.objects.filter(created_at__quarter=4)      # Q4: Oct/Nov/Dec
+
+# ============================================================
+# Time parts — hour, minute, second
+# ============================================================
+Product.objects.filter(created_at__hour=14)        # 2pm (UTC)
+Product.objects.filter(created_at__minute=30)
+Product.objects.filter(created_at__second=0)
+
+# ============================================================
+# __range with datetime objects
+# ============================================================
+start = timezone.datetime(2024, 1, 1, tzinfo=timezone.utc)
+end   = timezone.datetime(2024, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+Product.objects.filter(created_at__range=(start, end))
+# SQL: WHERE created_at BETWEEN '2024-01-01 00:00:00+00' AND '2024-12-31 23:59:59+00'
+
+# ============================================================
+# __time — compare to a specific time
+# ============================================================
+from datetime import time
+Product.objects.filter(created_at__time__gte=time(9, 0))   # after 9am
+
+# ============================================================
+# Practical example: products created in last 7 days
+# ============================================================
+one_week_ago = timezone.now() - timezone.timedelta(days=7)
+recent_products = Product.objects.filter(created_at__gte=one_week_ago)
+
+# Practical example: products created THIS month
+now = timezone.now()
+this_month = Product.objects.filter(
+    created_at__year=now.year,
+    created_at__month=now.month
+)</code></pre>
+    </div>
+
+    <div class="callout gotcha">
+      <span class="callout-title">⚠️ GOTCHA — Timezone-aware DateTimeField lookups</span>
+      <p>When <code>USE_TZ = True</code> (the Django default), all DateTimeField values are stored in UTC. Date-part lookups like <code>__date</code>, <code>__year</code>, <code>__month</code> extract parts in UTC by default. This means a record created at 11pm EST (which is 4am UTC the next day) will appear in the "next day" when filtering by <code>__date</code>. To filter by local time, use <code>django.utils.timezone.activate(user_timezone)</code> or use database functions like <code>TruncDate</code> with a timezone argument.</p>
+    </div>
+
+    <div class="callout note">
+      <span class="callout-title">Note — week_day vs iso_week_day</span>
+      <p>Django's <code>__week_day</code> uses a legacy numbering where 1=Sunday (matching JavaScript and some SQL dialects). <code>__iso_week_day</code> (Django 3.1+) uses ISO 8601 where 1=Monday and 7=Sunday. If you care about day-of-week filters in production, always use <code>__iso_week_day</code> to avoid off-by-one confusion.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 6 — JSONField Lookups -->
+  <div class="section">
+    <h2><span class="num">06</span> JSONField Lookups (Django 3.1+)</h2>
+    <p>Django's <code>JSONField</code> (PostgreSQL uses <code>jsonb</code>, SQLite 3.9+ uses text-based JSON) supports a rich set of lookups for querying into nested JSON structures.</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from django.db import models
+
+class Article(models.Model):
+    title = models.CharField(max_length=300)
+    # Example metadata value:
+    # {
+    #     "author": "John",
+    #     "tags": ["python", "django", "orm"],
+    #     "views": 1500,
+    #     "seo": {"keywords": "orm django", "score": 85}
+    # }
+    metadata = models.JSONField(default=dict)
+
+
+# ============================================================
+# has_key — check if a top-level key exists
+# SQL: WHERE metadata ? 'author'  (PostgreSQL)
+# ============================================================
+Article.objects.filter(metadata__has_key='author')
+
+# ============================================================
+# has_keys — ALL specified keys must exist
+# SQL: WHERE metadata ?& ARRAY['author', 'tags']
+# ============================================================
+Article.objects.filter(metadata__has_keys=['author', 'tags'])
+
+# ============================================================
+# has_any_keys — AT LEAST ONE key must exist
+# SQL: WHERE metadata ?| ARRAY['author', 'editor']
+# ============================================================
+Article.objects.filter(metadata__has_any_keys=['author', 'editor'])
+
+# ============================================================
+# Nested key access — traverse JSON structure with __
+# SQL: WHERE metadata->>'author' = 'John'
+# ============================================================
+Article.objects.filter(metadata__author='John')
+Article.objects.filter(metadata__author__exact='John')  # same
+
+# Deep nesting
+Article.objects.filter(metadata__seo__score__gte=80)
+
+# ============================================================
+# Array element access — use integer index
+# SQL: WHERE metadata->'tags'->0 = '"python"'
+# ============================================================
+Article.objects.filter(metadata__tags__0='python')    # first element
+Article.objects.filter(metadata__tags__1='django')    # second element
+
+# ============================================================
+# String lookups on JSON values
+# ============================================================
+Article.objects.filter(metadata__author__icontains='john')
+Article.objects.filter(metadata__seo__keywords__contains='orm')
+
+# ============================================================
+# Numeric comparisons on JSON values
+# ============================================================
+Article.objects.filter(metadata__views__gte=1000)
+Article.objects.filter(metadata__seo__score__range=(70, 100))
+
+# ============================================================
+# Null lookups on JSON keys
+# (key present but value is JSON null, vs key absent)
+# ============================================================
+Article.objects.filter(metadata__author__isnull=True)
+
+# ============================================================
+# contains — check if JSON is a subset of the stored value
+# (different from string contains!)
+# SQL: WHERE metadata @> '{"author": "John"}'
+# ============================================================
+Article.objects.filter(metadata__contains={'author': 'John'})
+
+# Check if a specific value is in a JSON array
+Article.objects.filter(metadata__tags__contains=['django'])
+
+# ============================================================
+# contained_by — stored value is a subset of the given JSON
+# ============================================================
+Article.objects.filter(metadata__contained_by={
+    'author': 'John',
+    'tags': ['python', 'django', 'orm'],
+    'views': 1500,
+    'seo': {'keywords': 'orm django', 'score': 85}
+})</code></pre>
+    </div>
+
+    <div class="callout note">
+      <span class="callout-title">Note — JSONField availability</span>
+      <p><code>JSONField</code> was added in Django 3.1 and supports all major databases. However, the advanced lookups like <code>has_key</code>, <code>has_keys</code>, <code>contains</code>, and <code>contained_by</code> are PostgreSQL-specific (they rely on <code>jsonb</code> operators). On SQLite and MySQL, only basic key traversal (<code>metadata__author</code>) and standard lookups work. Always check your database compatibility when using advanced JSON lookups.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 7 — Chaining Lookups -->
+  <div class="section">
+    <h2><span class="num">07</span> Chaining Lookups</h2>
+    <p>Multiple filter arguments are combined with AND by default. Chained <code>.filter()</code> calls also produce AND. Understanding when chaining produces different results from a single filter is critical — especially for ManyToMany relations (coming on Day 6).</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from myapp.models import Product
+
+# ============================================================
+# Multiple kwargs in one filter() = AND
+# SQL: WHERE status = 'published' AND price < 50
+# ============================================================
+Product.objects.filter(status='published', price__lt=50)
+
+# ============================================================
+# Chained filter() = same AND behavior (for simple FK/non-M2M)
+# SQL: WHERE status = 'published' AND price < 50
+# ============================================================
+Product.objects.filter(status='published').filter(price__lt=50)
+
+# For regular fields, these are IDENTICAL.
+# For ManyToMany, they can produce DIFFERENT results — see Day 6!
+
+# ============================================================
+# exclude() = NOT
+# SQL: WHERE NOT (status = 'draft')
+# ============================================================
+Product.objects.exclude(status='draft')
+
+# Multiple excludes = AND NOT each condition
+# SQL: WHERE NOT (status = 'draft') AND NOT (price > 100)
+Product.objects.exclude(status='draft').exclude(price__gt=100)
+
+# ============================================================
+# Mixing filter and exclude
+# ============================================================
+Product.objects.filter(status='published').exclude(is_featured=False)
+# SQL: WHERE status = 'published' AND NOT (is_featured = false)
+# = All published products that ARE featured
+
+# ============================================================
+# OR queries require Q objects (covered in Day 4)
+# Preview:
+# ============================================================
+from django.db.models import Q
+Product.objects.filter(
+    Q(status='published') | Q(is_featured=True)
+)
+# SQL: WHERE status = 'published' OR is_featured = true</code></pre>
+    </div>
+
+    <div class="callout interview">
+      <span class="callout-title">⚡ INTERVIEW TIP — filter(a=1, b=2) vs filter(a=1).filter(b=2) on M2M</span>
+      <p>For regular fields and ForeignKey, <code>filter(a=1, b=2)</code> and <code>filter(a=1).filter(b=2)</code> are identical. But for ManyToMany relations, they behave differently. <code>filter(tags__name='python', tags__name='django')</code> = "a single tag named both python AND django" (impossible, returns empty). <code>filter(tags__name='python').filter(tags__name='django')</code> = "has a tag named python AND also has a tag named django" (two separate JOINs). This is one of the most common M2M query bugs. Full explanation with examples on Day 6.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 8 — Related Fields -->
+  <div class="section">
+    <h2><span class="num">08</span> Lookup on Related Fields (Preview)</h2>
+    <p>The <code>__</code> separator doesn't just separate field from lookup type — it also traverses relationships. Django performs the necessary SQL JOINs automatically.</p>
+
+    <div class="code-wrap">
+      <pre><code class="language-python">from myapp.models import Book, Author, Country
+
+# ============================================================
+# Traverse ForeignKey with __
+# SQL: SELECT * FROM books
+#      INNER JOIN authors ON authors.id = books.author_id
+#      WHERE authors.name = 'Tolkien'
+# ============================================================
+Book.objects.filter(author__name='Tolkien')
+
+# ============================================================
+# Multi-level FK traversal
+# (Book -> Author -> Country)
+# SQL: SELECT * FROM books
+#      INNER JOIN authors ON ...
+#      INNER JOIN countries ON countries.id = authors.country_id
+#      WHERE countries.name = 'UK'
+# ============================================================
+Book.objects.filter(author__country__name='UK')
+
+# ============================================================
+# Use any lookup on the related field
+# ============================================================
+Book.objects.filter(author__name__icontains='tolkien')
+Book.objects.filter(author__birth_year__gte=1900)
+
+# ============================================================
+# Reverse FK lookup (accessing related objects from the parent)
+# SQL: SELECT * FROM authors WHERE EXISTS (
+#          SELECT 1 FROM books WHERE books.author_id = authors.id
+#          AND books.published_year = 2024)
+# ============================================================
+Author.objects.filter(book__published_year=2024)
+
+# ============================================================
+# Null check on related field (find authors with no books)
+# ============================================================
+Author.objects.filter(book__isnull=True)
+# SQL: SELECT DISTINCT authors.* FROM authors
+#      LEFT JOIN books ON books.author_id = authors.id
+#      WHERE books.id IS NULL</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 9 — Lookup Quick Reference -->
+  <div class="section">
+    <h2><span class="num">09</span> Complete Lookup Reference</h2>
+    <div class="lookup-grid">
+      <div class="lookup-card">
+        <span class="lookup-name">__exact</span>
+        <span class="lookup-sql">= 'value'</span>
+        <span class="lookup-desc">Case-sensitive exact match. Default if no lookup specified.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__iexact</span>
+        <span class="lookup-sql">UPPER(field) = UPPER('value')</span>
+        <span class="lookup-desc">Case-insensitive exact match.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__contains</span>
+        <span class="lookup-sql">LIKE '%value%'</span>
+        <span class="lookup-desc">Case-sensitive substring. Cannot use index (leading %).</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__icontains</span>
+        <span class="lookup-sql">UPPER(field) LIKE UPPER('%v%')</span>
+        <span class="lookup-desc">Case-insensitive substring. Most common string lookup.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__startswith</span>
+        <span class="lookup-sql">LIKE 'value%'</span>
+        <span class="lookup-desc">Case-sensitive prefix. CAN use index (no leading %).</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__istartswith</span>
+        <span class="lookup-sql">UPPER(field) LIKE UPPER('v%')</span>
+        <span class="lookup-desc">Case-insensitive prefix match.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__endswith</span>
+        <span class="lookup-sql">LIKE '%value'</span>
+        <span class="lookup-desc">Case-sensitive suffix. Cannot use index.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__gt / __gte</span>
+        <span class="lookup-sql">> value / >= value</span>
+        <span class="lookup-desc">Greater than / greater than or equal. Numeric, date, string.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__lt / __lte</span>
+        <span class="lookup-sql">< value / <= value</span>
+        <span class="lookup-desc">Less than / less than or equal.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__in</span>
+        <span class="lookup-sql">IN (a, b, c)</span>
+        <span class="lookup-desc">Matches any value in list or queryset. Watch out for large lists.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__range</span>
+        <span class="lookup-sql">BETWEEN a AND b</span>
+        <span class="lookup-desc">Inclusive range. Efficient for ordered types with indexes.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__isnull</span>
+        <span class="lookup-sql">IS NULL / IS NOT NULL</span>
+        <span class="lookup-desc">True = IS NULL, False = IS NOT NULL. Never use = NULL.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__date</span>
+        <span class="lookup-sql">DATE(field) = 'YYYY-MM-DD'</span>
+        <span class="lookup-desc">Extract date portion from DateTimeField.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__year / __month / __day</span>
+        <span class="lookup-sql">EXTRACT(year/month/day FROM field)</span>
+        <span class="lookup-desc">Individual date components.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__quarter</span>
+        <span class="lookup-sql">EXTRACT(quarter FROM field)</span>
+        <span class="lookup-desc">Fiscal quarter 1-4.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__week</span>
+        <span class="lookup-sql">EXTRACT(week FROM field)</span>
+        <span class="lookup-desc">ISO week number 1-53.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__iso_week_day</span>
+        <span class="lookup-sql">EXTRACT(isodow FROM field)</span>
+        <span class="lookup-desc">ISO weekday: 1=Monday, 7=Sunday. Prefer over __week_day.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__hour / __minute</span>
+        <span class="lookup-sql">EXTRACT(hour/minute FROM field)</span>
+        <span class="lookup-desc">Time components from DateTimeField.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__regex / __iregex</span>
+        <span class="lookup-sql">~ 'pattern' / ~* 'pattern'</span>
+        <span class="lookup-desc">Regular expression matching. Database-specific syntax.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__has_key</span>
+        <span class="lookup-sql">field ? 'key'</span>
+        <span class="lookup-desc">JSONField: top-level key exists. PostgreSQL only.</span>
+      </div>
+      <div class="lookup-card">
+        <span class="lookup-name">__contains (JSON)</span>
+        <span class="lookup-sql">field @> '{...}'</span>
+        <span class="lookup-desc">JSONField: stored value contains this JSON subset.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10 — Exercises -->
+  <div class="section">
+    <h2><span class="num">10</span> Exercises</h2>
+
+    <details>
+      <summary>Exercise 1 — Five lookup types on Product</summary>
+      <div class="details-body">
+        <p>Write five different queries on a <code>Product</code> model, each using a different lookup type. Include at least one string, one numeric, one date, one null check, and one in/range lookup.</p>
+        <div class="code-wrap">
+          <pre><code class="language-python">from myapp.models import Product
+from datetime import date
+
+# 1. String: case-insensitive name search
+wireless = Product.objects.filter(name__icontains='wireless')
+
+# 2. Numeric: products in a price range
+mid_range = Product.objects.filter(price__range=(25, 75))
+
+# 3. Date: created in the current year
+current_year = Product.objects.filter(created_at__year=2024)
+
+# 4. Null: products without an image
+no_image = Product.objects.filter(image__isnull=True)
+
+# 5. In: specific statuses
+active = Product.objects.filter(
+    status__in=['published', 'featured']
+)
+
+# Bonus: combining multiple lookups
+featured_recent_no_image = Product.objects.filter(
+    is_featured=True,
+    created_at__gte=date(2024, 1, 1),
+    image__isnull=True,
+    price__gte=10
+)</code></pre>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Exercise 2 — Q1 2024 products with price and name filter</summary>
+      <div class="details-body">
+        <p>Find all products created in Q1 2024, priced between $10 and $100, with "pro" in the name (case-insensitive).</p>
+        <div class="code-wrap">
+          <pre><code class="language-python">from myapp.models import Product
+
+results = Product.objects.filter(
+    created_at__year=2024,
+    created_at__quarter=1,        # Q1: January through March
+    price__range=(10, 100),
+    name__icontains='pro'
+)
+
+# Verify the SQL generated
+print(results.query)
+
+# Alternative: explicit date range instead of quarter lookup
+from django.utils import timezone
+q1_start = timezone.datetime(2024, 1, 1, tzinfo=timezone.utc)
+q1_end   = timezone.datetime(2024, 3, 31, 23, 59, 59, tzinfo=timezone.utc)
+
+results_alt = Product.objects.filter(
+    created_at__range=(q1_start, q1_end),
+    price__range=(10, 100),
+    name__icontains='pro'
+)</code></pre>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Exercise 3 — Query a JSONField metadata for tags</summary>
+      <div class="details-body">
+        <p>Given an <code>Article</code> model with a <code>metadata</code> JSONField, find all articles where the metadata's <code>tags</code> list contains the string <code>'django'</code>.</p>
+        <div class="code-wrap">
+          <pre><code class="language-python">from myapp.models import Article
+
+# Method 1: JSON array contains lookup (PostgreSQL JSONB)
+# Matches: metadata = {"tags": ["python", "django", "orm"]}
+django_articles = Article.objects.filter(
+    metadata__tags__contains=['django']
+)
+
+# Method 2: Access specific array index (only finds it at position 0)
+# Less useful unless you know position
+Article.objects.filter(metadata__tags__0='django')
+
+# Method 3: icontains on the full tags string
+# Works on any DB, but less precise
+Article.objects.filter(metadata__tags__icontains='django')
+
+# Combining with other filters
+recent_django = Article.objects.filter(
+    metadata__tags__contains=['django'],
+    created_at__year=2024,
+    metadata__has_key='author'
+)
+
+# Checking both 'django' AND 'orm' are in tags
+Article.objects.filter(
+    metadata__tags__contains=['django', 'orm']
+)</code></pre>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- SECTION 11 — Interview Tips -->
+  <div class="section">
+    <h2><span class="num">11</span> Interview Tips</h2>
+
+    <div class="callout interview">
+      <span class="callout-title">⚡ INTERVIEW TIP — __in with a large list vs __range</span>
+      <p><code>__in=[id1, id2, ..., id10000]</code> generates a SQL <code>IN</code> clause with 10,000 items. The query planner must parse this huge list, and depending on the database and its statistics, it may choose a sequential scan over an index. <code>__range=(a, b)</code> generates <code>BETWEEN a AND b</code> — two constant comparisons that are always index-friendly. When you have a contiguous range of IDs or dates, always prefer <code>__range</code>. When you must use <code>__in</code> with a large dataset, pass a QuerySet instead of a Python list to keep the logic as a SQL subquery.</p>
+    </div>
+
+    <div class="callout interview">
+      <span class="callout-title">⚡ INTERVIEW TIP — Why __icontains is slow on large tables</span>
+      <p><code>__icontains</code> generates <code>LIKE '%term%'</code> which has a leading wildcard. B-tree indexes cannot be used with leading wildcards — the DB must do a full sequential scan, reading every row. On a table with 1M+ rows, this becomes seconds of query time. Solutions: (1) For PostgreSQL, use <code>django.contrib.postgres.search</code> with <code>SearchVectorField</code> and a GIN index — this enables full-text search. (2) Use trigram similarity with <code>pg_trgm</code> extension and a GIN/GIST index. (3) For cross-database solutions, use Elasticsearch or Typesense. Knowing this shows production-level ORM awareness.</p>
+    </div>
+
+    <div class="callout interview">
+      <span class="callout-title">⚡ INTERVIEW TIP — filter(a=1, b=2) vs filter(a=1).filter(b=2) for M2M</span>
+      <p>For simple fields and ForeignKey, these are always identical. But for ManyToMany and reverse ForeignKey, they differ fundamentally. Each chained <code>.filter()</code> on a M2M relation adds a separate JOIN to the query. So <code>filter(tags__name='python').filter(tags__name='django')</code> finds objects that have one related tag named 'python' AND another related tag named 'django'. But <code>filter(tags__name='python', tags__name='django')</code> looks for a single tag that is simultaneously both — impossible. This is the #1 M2M query bug in production Django code. Full demo with generated SQL on Day 6.</p>
+    </div>
+  </div>
+
+  <!-- RECAP -->
+  <div class="recap">
+    <h2>Quick Recap — Day 3</h2>
+    <ul>
+      <li><strong>Double-underscore syntax</strong>: <code>field__lookuptype=value</code>. No lookup = defaults to <code>__exact</code>. Also traverses FK/M2M with <code>related_field__field__lookup=value</code>.</li>
+      <li><strong>String lookups</strong>: <code>__icontains</code> is the workhorse but can't use indexes. <code>__startswith</code> is index-friendly. For production full-text search, use PostgreSQL's <code>SearchVector</code> or a dedicated search engine.</li>
+      <li><strong>Numeric/null lookups</strong>: <code>__range</code> for BETWEEN (efficient), <code>__in</code> for lists (watch large lists), <code>__isnull</code> for NULL checks (never compare to None directly).</li>
+      <li><strong>Date/time lookups</strong>: <code>__year</code>, <code>__month</code>, <code>__quarter</code>, <code>__week</code>, <code>__iso_week_day</code>. Be aware of UTC vs local time issues when <code>USE_TZ=True</code>.</li>
+      <li><strong>M2M chaining</strong>: <code>filter(tags__name='a', tags__name='b')</code> vs <code>.filter(tags__name='a').filter(tags__name='b')</code> produce different SQL for ManyToMany. Always understand which behavior you need.</li>
+    </ul>
+  </div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+document.querySelectorAll('pre code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Copy';
+  btn.className = 'copy-btn';
+  btn.onclick = () => {
+    navigator.clipboard.writeText(block.textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  };
+  block.parentElement.style.position = 'relative';
+  block.parentElement.appendChild(btn);
+});
+hljs.highlightAll();
+</script>
+</body>
+</html>
